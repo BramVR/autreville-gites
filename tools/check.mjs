@@ -76,6 +76,14 @@ try {
       "Numéro 15",
       "Private gîte",
     ];
+    async function checkEvidence(i, level) {
+      await click("#detail .evidence");
+      assert.equal(await text("#evidenceTitle"), units[i]);
+      assert((await text("#evidence small")).startsWith(level));
+      assert((await p.locator("#photos a").count()) >= 3);
+      await click("#evidence .close");
+      assert(await p.locator("#evidence").isHidden());
+    }
     assert.equal(await p.locator("#pins button").count(), 4);
     assert(
       await p
@@ -93,12 +101,24 @@ try {
       await click('[data-id="' + i + '"]');
       assert.equal(await text("#detail h2"), units[i]);
       await click("#detail .jump");
-      assert.equal(await text("#detail .jump"), "View entrance");
+      assert.equal(
+        await text("#detail .jump"),
+        i === 3 ? "View building" : "View entrance",
+      );
       await click("[data-v=ground]");
       assert.match(await text("#status"), /Illustrative/);
       assert.match(await text("#pins"), /Kitchen/);
+      assert.equal(
+        await p.locator("#pins button:visible").count(),
+        i < 2 ? 3 : 2,
+      );
+      assert.equal((await text("#pins")).includes("WC"), i === 0);
+      assert.equal((await text("#pins")).includes("Bathroom"), i === 1);
+      await checkEvidence(i, "Ground floor");
       await click("#detail .jump");
       assert.match(await text("#pins"), /Bedroom 2/);
+      assert.equal(await p.locator("#pins button:visible").count(), 3);
+      await checkEvidence(i, "Upstairs");
       assert.match(await text("#pins"), i === 1 ? /WC/ : /Bathroom/);
       await click('[data-id="-1"]');
       assert.equal(await p.locator("#pins button").count(), 5);

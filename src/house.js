@@ -226,12 +226,13 @@ export function buildHouse(root) {
     }
     b(0x9e8860, x, y + 2.18, z + 0.19, 1.41, 0.2, 0.29);
   }
-  // The private unit at the lane end is a working placement only.
-  door(-10.2, 1.12, 0);
-  windowAt(-9.01, 2.18, 0.76, 1.08, 9.27, false);
+  // No. 11 spans the sofa and dining windows. No fourth street door is documented.
+  windowAt(-10.69, 1.95, 0.61, 0.75, 9.27, false);
+  windowAt(-9.49, 1.68, 0.98, 1.11, 9.27, false);
+  windowAt(-9.49, 3.74, 1.01, 1.04, 9.27, false);
   door(-5.65, 0.57, 11);
   windowAt(-7.23, 1.68, 0.97, 1.11);
-  windowAt(-6.87, 3.74, 1.01, 1.04);
+  windowAt(-7.23, 3.74, 1.01, 1.04);
   door(2.38, 0.36, 13);
   windowAt(-0.24, 1.52, 1.15, 1.21);
   windowAt(-0.24, 3.65, 1.16, 1.25);
@@ -255,8 +256,7 @@ export function buildHouse(root) {
   for (const [z, y, w, h] of [
     [3, 1.15, 1.86, 2.3],
     [2.5, 4.63, 1.06, 1.22],
-    [5.41, 1.33, 0.79, 0.96],
-    [-1.4, 1.43, 1, 1.15],
+    [6.69, 1.33, 0.79, 0.96],
   ]) {
     b(trim, 11.81, y, z, 0.15, h + 0.24, w + 0.23);
     b(oak, 11.91, y, z, 0.12, h + 0.08, w + 0.1);
@@ -264,13 +264,13 @@ export function buildHouse(root) {
     b(oak, 12.02, y, z, 0.05, h, 0.06);
     b(trim, 12, y - h * 0.5 - 0.1, z, 0.31, 0.095, w + 0.33);
   }
-  for (let i of [-10.2, -6.8, -3.7, 1.6, 5.5, 9.6]) {
+  for (let i of [-10.2, -6.8, -3.7, -1.35]) {
     windowAt(i, 2.04, 1.08, 1.47, -4.87, false);
     windowAt(i, 3.95, 0.72, 0.77, -4.87, false);
   }
   // Low garden-side extension and covered dining space.
-  b(stone, -6, 1.64, -6.22, 11.4, 2.66, 2.77);
-  for (let i of [-10, -6.8, -3.8]) windowAt(i, 1.89, 1.37, 1.78, -7.63, false);
+  b(stone, -7.65, 1.64, -6.22, 8.1, 2.66, 2.77);
+  for (let i of [-10, -5.3]) windowAt(i, 1.89, 1.37, 1.78, -7.63, false);
   b(roof, -2.8, 3.44, -6.42, 18, 0.14, 3.78, Math.PI, 0.28, 0, 2.65);
   b(roof, -1.2, 2.87, -10.65, 5.07, 0.15, 5.6, Math.PI, 0.19, 0, 2.65);
   for (let x of [-3.35, 0.96]) {
@@ -278,9 +278,9 @@ export function buildHouse(root) {
     b(stone, x, 1.49, -13, 0.33, 2.11, 0.34);
   }
   b(oak, -1.2, 2.27, -13.21, 4.9, 0.2, 0.24);
-  b(oak, -1.19, 1.66, -5.05, 1.73, 2.26, 0.28);
-  b(glass, -1.19, 1.69, -5.21, 1.49, 2.08, 0.111);
-  b(oak, -1.19, 1.69, -5.28, 0.083, 2.08, 0.067);
+  b(oak, 0.99, 1.66, -5.05, 1.43, 2.26, 0.28);
+  b(glass, 0.99, 1.69, -5.21, 1.22, 2.08, 0.111);
+  b(oak, 0.99, 1.69, -5.28, 0.083, 2.08, 0.067);
   b(wood, 6.52, 2, -5.01, 4.48, 4.93, 0.32);
   function table(x, y, z, check = false) {
     shadow(x, y + 0.003, z, 3.44, 2.87);

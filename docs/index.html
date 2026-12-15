@@ -12,7 +12,7 @@
       content="An interactive architectural study of a four-gîte farmhouse in Autréville-Saint-Lambert, France. Explore the grounds, rooms and village."
     />
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="style.css?v=2" />
+    <link rel="stylesheet" href="style.css?v=3" />
   </head>
   <body>
     <header>
@@ -90,7 +90,7 @@
           setTimeout(help, 15000);
         })();
       </script>
-      <script defer src="app.js?v=2"></script>
+      <script defer src="app.js?v=3"></script>
       <aside id="detail" hidden></aside>
       <div id="tools">
         <button id="home" title="Reset camera" aria-label="Reset camera">
@@ -203,6 +203,16 @@
         <nav id="units" aria-label="Gîtes"></nav>
       </div>
     </main>
+    <dialog id="evidence" aria-labelledby="evidenceTitle">
+      <form method="dialog">
+        <button class="close" aria-label="Close photo evidence">×</button>
+      </form>
+      <small></small>
+      <h2 id="evidenceTitle"></h2>
+      <p></p>
+      <div id="photos"></div>
+      <p id="listing"></p>
+    </dialog>
     <dialog id="notes">
       <form method="dialog">
         <button class="close" aria-label="Close">×</button>
@@ -234,9 +244,11 @@
         The likely building has a roughly 24 m ridge. The ground falls about 1.6
         m between samples on the lane and garden sides. The exterior combines
         survey data with photographic references. Doors, planting, colours and
-        light are approximate. All room shapes, private-unit placement and
-        furniture arrangements are illustrative. No measured floor plans were
-        available.
+        light are approximate. Select a gîte on either floor and open Photo
+        evidence to compare the model with the original views. The photos show
+        which features sit together. Dimensions, partitions, stairs and the
+        private gîte’s location are estimates. The blank area behind No. 15 has
+        no confirmed use. No measured floor plans were available.
       </p>
       <h3>Sun &amp; seasons</h3>
       <p>

@@ -305,9 +305,33 @@ p {
 #detail p {
   font-size: 14px;
 }
-#detail a {
+#detail a,
+#detail .evidence {
   font-size: 13px;
   text-underline-offset: 3px;
+}
+#detail .evidence {
+  display: inline-flex;
+  min-height: 32px;
+  text-decoration: underline;
+}
+#photos a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+  text-decoration: none;
+}
+#photos a::after {
+  content: "↗";
+}
+#photos a:hover {
+  text-decoration: underline;
+}
+#listing {
+  font-size: 13px;
 }
 #detail .jump {
   width: 100%;

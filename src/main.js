@@ -1,3 +1,4 @@
+import evidence from "./evidence.json";
 import { makeSky } from "./sky.js";
 import { daylight } from "./daylight.js";
 import { direction } from "./solar.js";
@@ -69,7 +70,7 @@ const roomGroups = [];
 function makeFloor(g, j) {
   const groups = units.map((u) => {
     const o = new T.Group();
-    rooms(o, u, j);
+    o.userData.labels = rooms(o, u, j);
     g.add(o);
     return o;
   });
@@ -249,15 +250,15 @@ function reset(smooth = true) {
   const u = units[selected],
     inner = view === "ground" || view === "upper";
   let position, target;
-  const scale = Math.max(
-    1,
-    (u ? (inner ? 0.85 : 1.04) : inner ? 1.28 : 1.37) /
-      Math.max(0.32, camera.aspect),
-  );
+  const scale = Math.max(1, (u ? 1.04 : 1.37) / Math.max(0.32, camera.aspect));
   controls.minAzimuthAngle = -Infinity;
   controls.maxAzimuthAngle = Infinity;
   if (u && !inner && view !== "land") {
-    const angle = terrace ? [0.3, Math.PI, 1.57, Math.PI][selected] : 0;
+    const angle = terrace
+      ? [0.3, Math.PI, 1.57, Math.PI][selected]
+      : selected === 3
+        ? Math.PI
+        : 0;
     controls.minAzimuthAngle = angle - 1.23;
     controls.maxAzimuthAngle = angle + 1.23;
   }
@@ -268,8 +269,26 @@ function reset(smooth = true) {
     target = V(31, 0, -10);
     position = V(66, 252, -22).multiplyScalar(Math.max(1, 1 / camera.aspect));
   } else if (inner) {
-    target = V(u ? (u.left + u.right) / 2 : 0, 0, 2);
-    position = (u ? V(3, 17.6, 10.7) : V(3.6, 29, 14)).multiplyScalar(scale);
+    target = u
+      ? V((u.left + u.right) / 2, 0, (u.back + u.front) / 2)
+      : V(0, 0, 2.2);
+    const width = u ? u.right - u.left : 23.5,
+      depth = u ? u.front - u.back : 14.1;
+    const availableHeight =
+      stage.clientHeight -
+      (mobile() && !detail.hidden ? detail.offsetHeight + 155 : 132);
+    const availableWidth =
+      stage.clientWidth - (!mobile() && !detail.hidden ? 370 : 36);
+    const distance =
+      Math.max(
+        ((width + depth * 0.09 + 0.9) * stage.clientHeight) /
+          Math.max(145, availableWidth),
+        ((depth + 1.55) * stage.clientHeight) / Math.max(180, availableHeight),
+      ) /
+      (2 * Math.tan((camera.fov * Math.PI) / 360));
+    position = V(0.095, 1, 0.48)
+      .normalize()
+      .multiplyScalar(distance + depth * 0.17);
   } else if (!u) {
     target = V(0, 2.6, 2);
     position = V(12, 13, 34).multiplyScalar(scale);
@@ -281,6 +300,9 @@ function reset(smooth = true) {
       V(8.7, 2.8, -1.1),
       V(0.6, 3, -4.95),
     ][selected].multiplyScalar(Math.min(scale, 1.18));
+  } else if (selected === 3) {
+    target = V(-7.6, 2.45, -4.85);
+    position = V(-3, 6, -13);
   } else {
     target = V(u.door, 2.62, 9.25);
     position = [
@@ -321,15 +343,15 @@ function marker(name, pt, i, action) {
     el.tabIndex = -1;
   }
   pins.append(el);
-  active.push({ el, p: V(...pt) });
+  active.push({ el, p: V(...pt), streetDoor: i !== null && i !== 3 });
 }
 function placeLabels() {
   if (!labels) return;
   const w = stage.clientWidth,
     h = stage.clientHeight,
     placed = [];
-  for (const { el, p } of active) {
-    if (view === "outside" && selected === -1) {
+  for (const { el, p, streetDoor } of active) {
+    if (view === "outside" && selected === -1 && streetDoor) {
       p.z = camera.position.z < 2 ? 2.2 : 9.6;
       p.y = camera.position.z < 2 ? 7.6 : 2.5;
     }
@@ -352,6 +374,29 @@ function placeLabels() {
     el.style.top = py + "px";
     placed.push({ x: px, y: py, width: l });
   }
+}
+function showEvidence(unit) {
+  const panel = $("#evidence");
+  const { note, photos } = evidence[unit.number][view];
+  panel.querySelector("small").textContent =
+    view === "ground"
+      ? "Ground floor · Photo evidence"
+      : "Upstairs · Photo evidence";
+  $("#evidenceTitle").textContent = unit.name;
+  panel.querySelector("p").textContent = note;
+  $("#photos").replaceChildren(
+    ...photos.map(([name, url]) => {
+      const a = document.createElement("a");
+      a.href = url;
+      a.textContent = name;
+      a.target = "_blank";
+      a.rel = "noopener";
+      return a;
+    }),
+  );
+  $("#listing").innerHTML = "Full listing · " + source(unit);
+  panel.showModal();
+  panel.scrollTop = 0;
 }
 function updateScene(smooth = true) {
   const u = units[selected],
@@ -383,7 +428,9 @@ function updateScene(smooth = true) {
       close +
       (land.visible
         ? `<small>Autréville-Saint-Lambert</small><h2>The surroundings</h2><p>Meadow across the lane, farm buildings to the southeast. The seller leases a rear field. The dashed outline marks a possible match, ZA 174 (3,090 m²). Its identity and transfer are unconfirmed.</p><a href="https://www.google.com/maps/@49.560874,5.128732,19z/data=!3m1!1e3" target="_blank" rel="noopener">Google Maps ↗</a><button class="jump">Whole village</button>`
-        : `<small>${selected === 3 ? "Owner use · Illustrative" : "Gîte " + u.number + " · 2 bedrooms · 4 guests"}</small><h2>${u.name}</h2><p>${u[view]}</p><a href="${u.url}" target="_blank" rel="noopener">${selected === 3 ? "Seller’s listing" : "Original photos"} ↗</a><button class="jump">${inside ? (view === "ground" ? "See upstairs" : "See ground floor") : terrace ? "View entrance" : "View garden"}</button>`);
+        : `<small>${selected === 3 ? "Owner use · Illustrative" : "Gîte " + u.number + " · 2 bedrooms · 4 guests"}</small><h2>${u.name}</h2><p>${u[view]}</p>${inside ? '<button class="evidence" aria-haspopup="dialog">Photo evidence</button>' : `<a href="${u.url}" target="_blank" rel="noopener">${selected === 3 ? "Seller’s listing" : "Original photos"} ↗</a>`}<button class="jump">${inside ? (view === "ground" ? "See upstairs" : "See ground floor") : terrace ? (selected === 3 ? "View building" : "View entrance") : "View garden"}</button>`);
+    if (inside)
+      detail.querySelector(".evidence").onclick = () => showEvidence(u);
     detail.querySelector(".close").onclick = () => {
       showInfo = false;
       updateScene(false);
@@ -404,7 +451,9 @@ function updateScene(smooth = true) {
     };
   }
   $("#status").textContent = inside
-    ? "Illustrative layout · No measured floor plans"
+    ? selected === 3
+      ? "Illustrative · Private layout unverified"
+      : "Photo study · Illustrative dimensions"
     : land.visible
       ? "IGN aerial imagery · Possible lease shown in gold"
       : selected === 3 && detail.hidden
@@ -430,35 +479,25 @@ function updateScene(smooth = true) {
       const t = units[i];
       marker(
         i === 3 ? "Private ?" : t.number,
-        inside ? [(t.left + t.right) / 2, 1.4, 2] : [t.door, 2.5, 9.6],
+        inside
+          ? [(t.left + t.right) / 2, 1.4, (t.back + t.front) / 2]
+          : i === 3
+            ? [-9.8, 7.45, 0]
+            : [t.door, 2.5, 9.6],
         i,
       );
     }
     if (inside) marker("Barn", [5.4, 1.5, 2], null);
   } else if (inside) {
-    const x = (u.left + u.right) / 2;
-    marker(
-      view === "ground" ? "Kitchen" : "Bedroom 1",
-      [x, 0.95, 2 - u.depth / 2 + 2],
-      null,
-    );
-    marker(
-      view === "ground" ? "Living room" : "Bedroom 2",
-      [x, 0.91, 2 + u.depth / 2 - 2],
-      null,
-    );
-    if (view === "upper" || selected === 1 || selected === 0)
-      marker(
-        (view === "upper") !== (selected === 1) ? "Bathroom" : "WC",
-        [u.left + 0.8, 1, 2],
-        null,
-      );
+    const level = view === "upper" ? 1 : 0;
+    for (const [name, point] of roomGroups[level][selected].userData.labels)
+      marker(name, point, null);
   }
   resize();
   reset(smooth);
 }
 function choose(i) {
-  const change = view !== "outside" || terrace;
+  const change = view !== "outside" || terrace || i === 3 || selected === 3;
   selected = i;
   showInfo = true;
   terrace = terrace && i !== -1;
