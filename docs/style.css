@@ -573,3 +573,319 @@ dialog .close {
     top: 4px;
   }
 }
+#sunStudy {
+  position: absolute;
+  top: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(496px, 96%);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+#sunStudy > * {
+  pointer-events: auto;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+#light {
+  padding: 9px 15px;
+  gap: 10px;
+  border-radius: 26px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#light:hover {
+  background: #ffefd2;
+}
+#light svg:first-child {
+  color: #bd6d13;
+  width: 20px;
+}
+#light svg:last-child {
+  width: 15px;
+}
+#summary {
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+  font-size: 13px;
+  font-weight: 400;
+}
+#daylight {
+  width: 100%;
+  padding: 10px 16px 9px;
+  border-radius: 18px;
+}
+#daylight button {
+  border-radius: 24px;
+}
+.dates,
+.seasons,
+.timeline,
+.events {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dates {
+  margin-bottom: 6px;
+}
+#date {
+  width: 143px;
+  min-width: 0;
+  font:
+    15px "Helvetica Neue",
+    Arial,
+    sans-serif;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 4px 0;
+}
+#now {
+  font-size: 12px;
+  border: 1px solid var(--line);
+  padding: 4px 9px;
+}
+#duration {
+  margin-left: auto;
+  font-size: 12px;
+  color: #516451;
+}
+#hideSun {
+  font-size: 22px;
+  width: 28px;
+  height: 28px;
+}
+.seasons {
+  gap: 4px;
+  border-block: 1px solid var(--line);
+  padding: 5px 0;
+}
+.seasons button {
+  flex: 1;
+  padding: 5px;
+  font-size: 13px;
+  gap: 7px;
+}
+.seasons button:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a8c976;
+}
+[data-season="summer"]:before {
+  background: #ebae3c !important;
+}
+[data-season="autumn"]:before {
+  background: #ce6b36 !important;
+}
+[data-season="winter"]:before {
+  background: #9ebccc !important;
+}
+.seasons [aria-pressed="true"],
+#play {
+  background: var(--ink);
+  color: var(--paper);
+}
+.timeline {
+  gap: 12px;
+  margin: 6px 0 0;
+}
+#play {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+#play svg {
+  width: 16px;
+}
+#play[aria-pressed="false"] svg path:last-child,
+#play[aria-pressed="true"] svg path:first-child {
+  display: none;
+}
+.clock {
+  line-height: 1;
+  text-align: center;
+}
+.clock span {
+  font-size: 10px;
+  display: block;
+  margin-top: 3px;
+}
+#readout {
+  font:
+    23px/1 Georgia,
+    serif;
+}
+.track {
+  flex: 1;
+  height: 45px;
+  position: relative;
+}
+.track svg,
+.track input {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+.track svg {
+  overflow: visible;
+  stroke-width: 1.75;
+}
+.track input {
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.track:focus-within {
+  outline: 2px solid #d88a30;
+}
+.events {
+  gap: 6px;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.events button {
+  gap: 4px;
+  padding: 5px 1px;
+}
+.events time {
+  font-weight: 600;
+}
+#solarAngle {
+  color: #93501a;
+  font-weight: 600;
+}
+.studying #hint {
+  display: none;
+}
+@media (max-width: 840px) {
+  #sunStudy {
+    top: 9px;
+  }
+  #light {
+    font-size: 13px;
+    padding: 7px 12px;
+  }
+  #daylight {
+    padding: 7px 11px 6px;
+  }
+  .seasons button {
+    font-size: 12px;
+    gap: 4px;
+    padding: 5px 2px;
+  }
+  .events {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .events button {
+    flex-direction: column;
+    gap: 0;
+    line-height: 1.35;
+    padding: 3px 6px;
+  }
+  .dates {
+    margin-bottom: 2px;
+    gap: 6px;
+  }
+  #date {
+    width: 126px;
+    font-size: 13px;
+  }
+  #duration {
+    font-size: 11px;
+  }
+  .studying #tools {
+    top: 53%;
+  }
+  .studying #detail p {
+    display: none;
+  }
+  .studying #detail {
+    padding: 11px 15px;
+  }
+  .studying #detail h2 {
+    font-size: 19px;
+    margin: 4px 0 0;
+  }
+}
+@media (max-width: 355px) {
+  #duration {
+    font-size: 10px;
+  }
+  .seasons button:before {
+    display: none;
+  }
+  #date {
+    width: 108px;
+  }
+  #now {
+    padding: 4px;
+  }
+  .events button {
+    padding: 3px;
+  }
+}
+@media (max-height: 560px) {
+  .studying #sunStudy {
+    left: 10px;
+    transform: none;
+    width: min(42%, 340px);
+    top: 8px;
+  }
+  .studying #detail {
+    display: none;
+  }
+  .studying #duration,
+  .studying .seasons button:before {
+    display: none;
+  }
+  #hideSun {
+    margin-left: auto;
+  }
+  .events {
+    font-size: 10px;
+  }
+  .events button {
+    padding: 2px;
+  }
+}
+
+#sunStudy:not([hidden]) + #status {
+  top: 68px;
+}
+.studying #sunStudy + #status {
+  top: 198px;
+}
+@media (max-height: 560px) {
+  .studying #detail:not([hidden]) {
+    display: flex;
+    top: 185px;
+    left: 10px;
+    justify-content: center;
+    align-items: center;
+    width: min(42%, 340px);
+    box-shadow: none;
+    background: none;
+    padding: 0;
+  }
+  .studying #detail > *:not(.jump) {
+    display: none;
+  }
+  .studying #detail .jump {
+    margin: 0;
+    width: auto;
+    padding: 7px 12px;
+  }
+  .studying #sunStudy + #status {
+    top: 10px;
+    left: 69%;
+  }
+}

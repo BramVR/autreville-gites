@@ -2,6 +2,7 @@ import * as T from "three";
 import { kit, stone, roof, wood, wall, gravel, random } from "./build.js";
 export function buildHouse(root) {
   const { box: b, cyl, beam, face, finish, add } = kit(root);
+  const flowersKit = kit(root);
   const patch = document.createElement("canvas");
   patch.width = patch.height = 128;
   const ctx = patch.getContext("2d"),
@@ -28,6 +29,7 @@ export function buildHouse(root) {
     cyl(0xad6744, x, y + r * 1.28, z, r * 1.07, r * 0.24, r * 1.07, 16);
     cyl(0x482f21, x, y + r * 1.42, z, r * 0.93, 0.03);
     shadow(x, y, z, r * 3.2, r * 3.2);
+    const { beam, add } = flowersKit;
     for (let j = 0; j < 20; j++) {
       const a = j * 2.4,
         h = r * (1.56 + random() * 0.97),
@@ -58,7 +60,17 @@ export function buildHouse(root) {
     oak = 0x62412d,
     metal = 0x514f41,
     dark = 0x29251f,
-    glass = 0x39464a;
+    glass = new T.MeshStandardMaterial({
+      color: 0x39464a,
+      roughness: 0.27,
+      emissive: 0xffb467,
+      emissiveIntensity: 0,
+    }),
+    lamps = new T.MeshStandardMaterial({
+      color: 0xffedb5,
+      emissive: 0xffb75a,
+      emissiveIntensity: 0,
+    });
   b(stone, 0, 1.96, 2.2, 23.5, 5.72, 14.1, 0, 0, 0, 3.8);
   for (const side of [-1, 1]) {
     const z = 2.2 + side * 7.05;
@@ -206,7 +218,7 @@ export function buildHouse(root) {
     }
     b(metal, x + 0.77, y + 1.95, z + 0.14, 0.053, 0.29, 0.26);
     cyl(metal, x + 0.77, y + 2.03, z + 0.3, 0.166, 0.14, 0.037, 6);
-    cyl(0xffedb5, x + 0.77, y + 1.822, z + 0.3, 0.089, 0.29, 0.127, 6);
+    cyl(lamps, x + 0.77, y + 1.822, z + 0.3, 0.089, 0.29, 0.127, 6);
     cyl(metal, x + 0.77, y + 1.66, z + 0.3, 0.101, 0.05, 0.101, 6);
     b(trim, x, y + 0.015, z + 0.3, 1.2, 0.12, 0.61);
     for (const a of [-1, 1]) {
@@ -354,4 +366,12 @@ export function buildHouse(root) {
         0.095,
       );
   finish();
+  const count = root.children.length;
+  flowersKit.finish();
+  const sprigs = root.children.slice(count);
+  return (night, cover) => {
+    glass.emissiveIntensity = night * 0.83;
+    lamps.emissiveIntensity = night * 1.72;
+    for (const o of sprigs) o.visible = cover > 0.6;
+  };
 }

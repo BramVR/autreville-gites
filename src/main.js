@@ -1,3 +1,6 @@
+import { makeSky } from "./sky.js";
+import { daylight } from "./daylight.js";
+import { direction } from "./solar.js";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { V, manager } from "./build.js";
@@ -53,7 +56,7 @@ Object.assign(sun.shadow.camera, {
   top: 28,
   bottom: -28,
   near: 1,
-  far: 115,
+  far: 175,
 });
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.normalBias = 0.026;
@@ -85,11 +88,68 @@ const roomGroups = floor.map((g, j) => {
   return groups;
 });
 scene.add(outside, house, land, ...floor);
-buildHouse(house);
-landscape(outside);
+const atmosphere = makeSky();
+outside.add(atmosphere.dome);
+const houseLight = buildHouse(house);
+const season = landscape(outside);
+let currentDate, leafCover, solarSample;
+const study = daylight((sample, date) => {
+  solarSample = sample;
+  if (currentDate !== date) {
+    currentDate = date;
+    leafCover = season(date);
+  }
+  illuminate();
+}, resize);
+function illuminate() {
+  const { altitude, azimuth } = solarSample;
+  const smooth = T.MathUtils.smoothstep;
+  if (view === "outside") {
+    const glow = smooth(altitude, -7, 4),
+      day = smooth(altitude, 0, 20);
+    const night = 1 - smooth(altitude, -5, 1.5);
+    sun.position
+      .set(...direction(azimuth, altitude))
+      .normalize()
+      .multiplyScalar(85);
+    sun.color.set(0xff9148).lerp(new T.Color(0xfff1d8), day);
+    sun.intensity =
+      altitude > 0
+        ? (0.4 + 2.35 * smooth(altitude, 0, 11)) * smooth(altitude, 0, 1.3)
+        : 0;
+    sky.color
+      .set(0x99b7e9)
+      .lerp(new T.Color(0xffecdf), glow)
+      .lerp(new T.Color(0xfff9f1), day);
+    sky.groundColor.set(0x7787aa).lerp(new T.Color(0xd1dfde), glow);
+    sky.intensity = 0.41 + 0.68 * glow + 0.49 * day;
+    const horizon = new T.Color(0x192844)
+      .lerp(new T.Color(0xffba87), glow)
+      .lerp(new T.Color(0xc0d9e7), day);
+    scene.background = horizon;
+    atmosphere.update(sun.position, horizon, glow, day, altitude);
+    scene.fog = new T.Fog(
+      horizon.clone().lerp(new T.Color(0xe4e4cc), day * 0.58),
+      84,
+      178,
+    );
+    houseLight(night, leafCover);
+  } else {
+    scene.fog = null;
+    scene.background = new T.Color(view === "land" ? 0xc2d6d7 : 0xe4ddca);
+    sky.color.set(0xfff9ec);
+    sky.groundColor.set(0xd1dfde);
+    sky.intensity = 1.55;
+    sun.position.set(-15, 38, 12);
+    sun.color.set(0xffeed3);
+    sun.intensity = 2.66;
+    houseLight(0, 1);
+  }
+  render.shadowMap.needsUpdate = true;
+  invalidate();
+}
 let view = "outside",
   selected = -1,
-  evening = false,
   labels = true,
   terrace = false,
   showInfo = true,
@@ -129,6 +189,7 @@ function invalidate() {
 controls.addEventListener("change", invalidate);
 controls.addEventListener("start", () => (moving = null));
 function frame(now) {
+  study.tick(now);
   if (moving) {
     const { start, a, b, from, to } = moving;
     let f = Math.min(1, (now - start) / 650);
@@ -151,12 +212,31 @@ function resize() {
     h = stage.clientHeight;
   render.setSize(w, h, false);
   camera.aspect = w / h;
+  camera.zoom =
+    view === "outside" && !$("#daylight").hidden
+      ? Math.max(
+          0.56,
+          1 -
+            ($("#daylight").offsetHeight / h) *
+              (mobile() && selected === -1 ? 0.18 : 0.84),
+        )
+      : 1;
   camera.updateProjectionMatrix();
   const info = !detail.hidden,
     compact = mobile();
   const dx = info && !compact ? (innerHeight <= 560 ? 110 : 135) : 0;
   const dy = info && compact ? detail.offsetHeight / 2 + 32 : compact ? 26 : 37;
-  camera.setViewOffset(w, h, -dx, dy, w, h);
+  const expanded = view === "outside" && !$("#daylight").hidden;
+  const top =
+    expanded && innerHeight > 560 ? $("#daylight").offsetHeight + 14 : 0;
+  camera.setViewOffset(
+    w,
+    h,
+    expanded && innerHeight <= 560 ? -w * 0.16 : -dx,
+    dy - top * 0.47,
+    w,
+    h,
+  );
   invalidate();
 }
 const observer = new ResizeObserver(() => {
@@ -282,27 +362,16 @@ function updateScene(smooth = true) {
     g.visible = view === (j ? "upper" : "ground");
     roomGroups[j].forEach((o, i) => (o.visible = !u || i === selected));
   });
-  scene.background = new T.Color(
-    inside ? 0xe4ddca : evening ? 0xf9cfad : 0xc2d6d7,
-  );
-  scene.fog =
-    inside || land.visible
-      ? null
-      : new T.Fog(evening ? 0xecc2a0 : 0xd9e1d5, 65, 161);
-  sun.position.set(
-    ...(inside ? [-15, 38, 12] : evening ? [17, 12, 32] : [-23, 34, 26]),
-  );
-  sun.color.set(evening ? 0xffbe80 : 0xffeed3);
-  sky.intensity = evening ? 1.15 : 1.55;
-  sun.intensity = evening ? 2.62 : 2.66;
-  render.shadowMap.needsUpdate = true;
+  if (!outside.visible) study.close();
+  $("#sunStudy").hidden = !outside.visible;
+  illuminate();
   $$("[data-v]").forEach((e) =>
     e.setAttribute("aria-current", view === e.dataset.v),
   );
   $$("[data-id]").forEach((e) =>
     e.setAttribute("aria-current", Number(e.dataset.id) === selected),
   );
-  $("#light").hidden = land.visible;
+
   detail.hidden = !((u && showInfo) || (land.visible && showInfo));
   const close = '<button class="close" aria-label="Hide details">×</button>';
   if (!detail.hidden) {
@@ -334,11 +403,9 @@ function updateScene(smooth = true) {
     ? "Illustrative layout · No measured floor plans"
     : land.visible
       ? "IGN aerial imagery · Possible lease shown in gold"
-      : selected === 3
+      : selected === 3 && detail.hidden
         ? "Private gîte · Position unverified"
-        : evening
-          ? "Illustrative evening light"
-          : "";
+        : "";
   $("#hint").textContent = land.visible
     ? "Drag to orbit · Zoom to explore"
     : inside
@@ -387,10 +454,10 @@ function updateScene(smooth = true) {
   reset(smooth);
 }
 function choose(i) {
-  const change = view === "land" || view !== "outside" || terrace;
+  const change = view !== "outside" || terrace;
   selected = i;
   showInfo = true;
-  terrace = false;
+  terrace = terrace && i !== -1;
   if (view === "land") view = "outside";
   updateScene(!change && i !== -1);
 }
@@ -405,10 +472,10 @@ $$("[data-id]").forEach((b) => (b.onclick = () => choose(+b.dataset.id)));
 $$("[data-v]").forEach((b) => (b.onclick = () => changeView(b.dataset.v)));
 $("#brand").onclick = () => {
   selected = -1;
-  evening = false;
+  study.reset();
   labels = true;
   pins.hidden = false;
-  $("#light").setAttribute("aria-pressed", false);
+
   $("#tags").setAttribute("aria-pressed", true);
   changeView("outside");
 };
@@ -427,17 +494,10 @@ $("#tags").onclick = () => {
   $("#tags").setAttribute("aria-pressed", labels);
   invalidate();
 };
-$("#light").onclick = () => {
-  evening = !evening;
-  $("#light").setAttribute("aria-pressed", evening);
-  const a = camera.position.clone(),
-    t = controls.target.clone();
-  updateScene(false);
-  camera.position.copy(a);
-  controls.target.copy(t);
-  controls.update();
+$("#info").onclick = () => {
+  study.pause();
+  $("#notes").showModal();
 };
-$("#info").onclick = () => $("#notes").showModal();
 $("#notes").onclick = (e) => {
   if (e.target === $("#notes") && !$("#notes").matches(":hover"))
     $("#notes").close();
@@ -476,4 +536,5 @@ layers.then(() => {
   }
   if (loaded) done();
 });
+study.reset();
 updateScene(false);

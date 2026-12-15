@@ -4,6 +4,14 @@
 
 Four adjoining gîtes in Autréville-Saint-Lambert, Meuse. Select a door or a name to inspect an entrance and garden. Switch floors to isolate a furnished cutaway. Estate returns to all four homes on that floor. Area locates the building and neighbouring farms in the village. Drag to orbit, pinch or scroll to zoom, or focus the canvas and use the arrow and plus/minus keys. The house mark resets the presentation.
 
+## Sun and seasons
+
+Open **Sun & seasons** in Exterior. Pick a season or a date, drag the chart through 24 hours, or jump to sunrise, solar noon or sunset. Play runs a sunrise-to-sunset cycle in 24 seconds. Now samples the current time in France. To compare terraces, choose a gîte, use View garden and select the other gîtes in turn. The time stays fixed while paused. The default is 21 June at 16:00 in the current year.
+
+[SunCalc 2.1.4](https://github.com/mourner/suncalc) calculates solar elevation, azimuth and horizon events at 49.560874° N, 5.128732° E. Times follow Europe/Paris including 23- and 25-hour days. We subtract the local 1.545° Lambert-93 meridian convergence from true azimuth before mapping the sun into the scene. The arc shows elevation over elapsed time. The labels show French clock time. The calculation runs in the browser.
+
+This is a clear-sky simulation. The rising and setting times use a level horizon. Local hills, weather and undocumented obstructions may affect actual light. Tree positions and seasonal growth, lawn colour, window glow and shadow detail are illustrative. Cutaways use neutral lighting. The aerial photograph stays fixed. See docs/suncalc-LICENSE.txt for the library notice.
+
 ## Accuracy
 
 An independent architectural illustration. The [seller](https://www.sfeerboerderij.be/) and listings for [L’Autre Maison](https://www.natuurhuisje.be/vakantiehuisje/31928), [Maison des Voisins](https://www.natuurhuisje.be/vakantiehuisje/37931) and [Numéro 15](https://www.natuurhuisje.be/vakantiehuisje/31821) informed the model. Photos stay on the original sites. The 24 m ridge and sloping terrain draw on aerial measurements. Floor plans, partitions, furniture, landscape details, lighting and the private unit’s position are illustrative. No interior measurements or ownership boundaries have been verified. ZA 174 is a candidate for the lease based on proximity and area only.

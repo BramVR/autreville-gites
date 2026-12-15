@@ -170,7 +170,21 @@ export function landscape(root) {
     beam(0x6a563d, [x, ground(x, -7), -7], [x, ground(x, -7) + 1.2, -7], 0.067);
   }
   finish();
-  vegetation(root);
+  const foliage = vegetation(root);
+  return (date) => {
+    // Stage spring leaf-out and autumn colour on the same calendar each year.
+    const d =
+      (Date.parse("2025-" + date.slice(5)) - Date.UTC(2025, 0, 1)) / 86400000;
+    const leafOut = T.MathUtils.smoothstep(d, 77, 132);
+    const fall = T.MathUtils.smoothstep(d, 264, 298);
+    const cover = leafOut * (1 - T.MathUtils.smoothstep(d, 279, 327));
+    const tint = new T.Color(0xd0bb90)
+      .lerp(new T.Color(0xc2ec99), cover)
+      .lerp(new T.Color(0xffcf84), fall * cover);
+    m.color.copy(tint).multiplyScalar(1.33);
+    foliage(cover, fall, T.MathUtils.smoothstep(d, 105, 159));
+    return cover;
+  };
 }
 function vegetation(root) {
   const { beam, finish } = kit(root);
@@ -275,6 +289,31 @@ function vegetation(root) {
         h * 0.011,
         0.024,
       );
+      // Keep finer forked branches visible after the leaves fall.
+      for (let j = 0; j < 4; j++) {
+        const theta = a + 2.4 * j,
+          tip = [
+            bx + Math.cos(theta) * r * 0.53,
+            by + r * (0.27 + 0.11 * j),
+            bz + Math.sin(theta) * r * 0.53,
+          ];
+        beam(bark, [bx, by, bz], tip, 0.032, 0.009, 5);
+        for (let side of [-1, 1]) {
+          const t = theta + side * 1.1;
+          beam(
+            bark,
+            [(bx + tip[0]) / 2, (by + tip[1]) / 2, (bz + tip[2]) / 2],
+            [
+              tip[0] + Math.cos(t) * r * 0.26,
+              tip[1] - 0.12,
+              tip[2] + Math.sin(t) * r * 0.26,
+            ],
+            0.016,
+            0.005,
+            4,
+          );
+        }
+      }
       crown(bx, by, bz, r * 0.63, hue, h > 6 ? 59 : 36);
     }
   }
@@ -307,6 +346,7 @@ function vegetation(root) {
       4 + random() * 4,
       1.9 + random() * 1.8,
     );
+  const deciduous = index.length;
   function hedge(x, z, tx, tz, h = 1.3) {
     const n = Math.ceil(Math.hypot(tx - x, tz - z) / 0.51);
     for (let i = 0; i <= n; i++) {
@@ -349,11 +389,43 @@ function vegetation(root) {
     ["color", cols, 3],
   ])
     geo.setAttribute(k, new T.Float32BufferAttribute(v, n));
-  geo.setIndex(index);
+  // Hedges retain some cover. Distribute leaf loss across every tree.
+  const cards = Array.from({ length: deciduous / 6 }, (_, i) => i);
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  const evergreen = index.slice(deciduous);
+  for (const i of cards)
+    for (let k = 0; k < 6; k++) evergreen.push(index[6 * i + k]);
+  geo.setIndex(evergreen);
   const plants = new T.Mesh(geo, leaf);
   plants.castShadow = plants.receiveShadow = true;
   root.add(plants);
   finish();
+  const color = geo.attributes.color,
+    base = color.array.slice();
+  const tint = new T.Color();
+  return (cover, fall, mature) => {
+    geo.setDrawRange(
+      0,
+      index.length - deciduous + 6 * Math.round(cards.length * cover),
+    );
+    for (let i = 0; i < color.count; i += 4) {
+      const tree = i < cards.length * 4,
+        v = base[i * 3 + 1];
+      const autumn = tree ? fall : fall * 0.42;
+      const gold = 0.054 + 0.081 * ((i * 0.154509) % 1);
+      tint.setHSL(
+        T.MathUtils.lerp(0.205 + mature * 0.037, gold, autumn),
+        0.46 + 0.24 * autumn,
+        0.21 + 0.33 * v + 0.085 * autumn + (1 - mature) * 0.073,
+      );
+      if (!tree) tint.multiplyScalar(0.47 + 0.53 * cover);
+      for (let j = i; j < i + 4; j++) color.setXYZ(j, tint.r, tint.g, tint.b);
+    }
+    color.needsUpdate = true;
+  };
 }
 export async function district(root) {
   const res = await fetch("assets/heights.bin");

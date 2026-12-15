@@ -1,6 +1,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+
 import { resolve } from "node:path";
 const browser = await chromium.launch({
   channel: "chrome",
@@ -17,6 +17,7 @@ try {
     const p = await browser.newPage({
       viewport: { width, height },
       reducedMotion: "reduce",
+      timezoneId: width === 390 ? "America/New_York" : "Asia/Tokyo",
     });
     p.setDefaultTimeout(20000);
     p.on("pageerror", (e) => errors.push(e.message));
@@ -75,9 +76,58 @@ try {
     await click("#home");
     await click("#light");
     assert.equal(
-      await p.locator("#light").getAttribute("aria-pressed"),
+      await p.locator("#light").getAttribute("aria-expanded"),
       "true",
     );
+    const date = p.locator("#date");
+    await date.fill("2026-06-21");
+    await click("#noon");
+    assert.equal(await text("#readout"), "13:41");
+    assert.match(await text("#solarAngle"), /64° high · S/);
+    const shot = async () => p.locator("#model").screenshot();
+    const summer = await shot();
+    await click("[data-season=winter]");
+    assert.equal(await date.inputValue(), "2026-12-21");
+    assert.equal(await text("#readout"), "13:41");
+    assert.equal(await text("#rise time"), "08:33");
+    assert.equal(await text("#set time"), "16:42");
+    await click("#noon");
+    assert.equal(await text("#readout"), "12:38");
+    assert.match(await text("#solarAngle"), /17° high · S/);
+    assert(!summer.equals(await shot()));
+    await click("#rise");
+    const morning = await shot();
+    await click("#set");
+    assert(!morning.equals(await shot()));
+    await click("[data-season=spring]");
+    await date.fill("2026-03-29");
+    assert.equal(await p.locator("#time").getAttribute("max"), "1379");
+    await click("[data-season=autumn]");
+    await date.fill("2026-10-25");
+    assert.equal(await p.locator("#time").getAttribute("max"), "1499");
+    await p.locator("#time").press("Home");
+    assert.equal(await text("#solarAngle"), "Night");
+    await click("#play");
+    await p.waitForFunction(
+      () => Number(document.querySelector("#time").value) > 500,
+    );
+    await click("#play");
+    assert.equal(
+      await p.locator("#play").getAttribute("aria-pressed"),
+      "false",
+    );
+    await click("#now");
+    await click('[data-id="0"]');
+    await click("#detail .jump");
+    await click('[data-id="2"]');
+    assert.equal(await text("#detail .jump"), "View entrance");
+    assert(await p.locator("#daylight").isVisible());
+    await click("[data-v=ground]");
+    assert(await p.locator("#sunStudy").isHidden());
+    await click("[data-v=outside]");
+    await click("#light");
+    await click("#hideSun");
+    assert(await p.locator("#daylight").isHidden());
     await click("#tags");
     assert(await p.locator("#pins").isHidden());
     await click("#brand");
@@ -93,7 +143,8 @@ try {
     assert.equal(await p.locator("#pins button:visible").count(), 4);
     assert.deepEqual(errors, []);
     console.log(
-      width + "px passed: four gîtes, gardens, floors, area, controls, notes",
+      width +
+        "px passed: four gîtes, gardens, floors, area, controls, notes, seasonal solar simulation",
     );
     await p.close();
   }
