@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { gardenWall, wallWidth } from "../src/rear.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -71,4 +72,12 @@ test("road widths clear the farmhouse and mapped outbuildings at the bend", () =
     [a, b].some(([x, z]) => Math.hypot(x + 16, z - 17) < 1.5),
   );
   assert.equal(junction.filter(({ kind }) => kind === "lane").length, 3);
+});
+
+test("the garden wall follows the verge clear of the lane and paths", () => {
+  const edge = gardenWall.map(([x, , z]) => [x, z]);
+  for (let i = 1; i < edge.length; i++) {
+    for (const path of paths)
+      assert(clearance([edge[i - 1], edge[i]], path) > wallWidth / 2);
+  }
 });

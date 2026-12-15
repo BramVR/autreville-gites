@@ -1,6 +1,7 @@
 import * as T from "three";
 import { kit, random, grass, texture, lightMode, V } from "./build.js";
 import data from "./site.json";
+import { gardenWall, wallWidth } from "./rear.js";
 import surroundings from "./surroundings.json";
 import { lanes, neighbours } from "./surroundings.js";
 const { axis, local } = data;
@@ -21,8 +22,9 @@ export function ground(x, z) {
     i = b * size + a;
   const f = (j) => T.MathUtils.lerp(local[j], local[j + 1], u - a);
   const h = T.MathUtils.lerp(f(i), f(i + size), v - b) / 100;
-  if (Math.abs(x + 7.3) < 2.4 && Math.abs(z + 10.2) < 2.6) return 0.82;
-  if (Math.abs(x + 1.2) < 3.15 && Math.abs(z + 10.7) < 3.3) return 0.46;
+  if (x < -10.2 && z < -5.8) return h;
+  if (x >= -10.2 && x < -3 && z >= -9 && z <= -5) return 0.82;
+  if (x >= -3 && x <= (z >= -9 ? 6 : 4) && z >= -14 && z <= -5) return 0.46;
   if (Math.abs(x + 6.6) < 2.7 && Math.abs(z - 11.58) < 2.28) return 0.65;
   if (x > 11.4 && x < 20.5 && z > -4.7 && z < 7.7) return 0.075;
   const base = 0.46 - 0.048 * x;
@@ -252,9 +254,35 @@ function vegetation(root) {
   hedge(-9, 13.7, -5.7, 13.7);
   hedge(-4.4, 10, -4.4, 13.1);
   hedge(-4.4, 13, -3.3, 13);
-  hedge(-10, -8, -10, -15, 1.2);
-  hedge(-4, -15, -9, -15, 1.5);
-  hedge(2, -13, 2, -19, 1.54);
+  // Ivy over the stone coping. The scan broadens into a hedge at the bend.
+  for (let i = 1; i < gardenWall.length; i++) {
+    const [x, y, z] = gardenWall[i - 1],
+      [xx, yy, zz] = gardenWall[i];
+    const steps = Math.ceil(Math.hypot(xx - x, zz - z) / 0.26);
+    for (let j = 0; j < steps; j++) {
+      const t = j / steps,
+        a = x + t * (xx - x),
+        b = z + t * (zz - z),
+        top = y + t * (yy - y);
+      const r = 0.29 + random() * 0.22;
+      crown(a, top - 0.13, b, r, 0.2, 28);
+      for (const side of [-1, 1]) {
+        const trail = Math.floor(random() * 6);
+        for (let l = 0; l < trail; l++)
+          crown(
+            a + side * wallWidth * 0.55,
+            top - 0.12 - 0.17 * l,
+            b,
+            0.3,
+            0.2,
+            12,
+          );
+      }
+    }
+  }
+  hedge(-6.65, -21.95, -5.75, -25.1, 1.72);
+  hedge(-5.75, -25.1, -2.14, -34.2, 2.06);
+  hedge(4.5, -13, 4.5, -19, 1.54);
   hedge(8, -6, 9, -15, 1.8);
   hedge(12, -5.2, 20, -5.2, 1.65);
   hedge(16, 7.8, 19.5, 7.8, 1.3);

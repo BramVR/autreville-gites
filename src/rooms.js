@@ -1,3 +1,4 @@
+import { gardenWindows } from "./rear.js";
 import { kit, wood, stone } from "./build.js";
 export const units = [
   {
@@ -40,7 +41,7 @@ export const units = [
       "The stair faces the kitchen peninsula. The table leads into the lounge, with a glazed partition beyond. The shower and WC are downstairs.",
     upper:
       "Glazed doors frame one end of the double bedroom. The other has separate beds along the same wall. The upper WC position is estimated.",
-    garden: [-1.1, 1.4, -10.65],
+    garden: [2.06, 1.4, -6.45],
   },
   {
     name: "Numéro 15",
@@ -69,7 +70,7 @@ export const units = [
     number: "IV",
     left: -11.75,
     right: -3.5,
-    back: -4.85,
+    back: -5.84,
     front: 2.15,
     stairs: [5.55, 2.56, 1],
     base: 1.04,
@@ -81,7 +82,7 @@ export const units = [
       "Unlabelled seller photos suggest a table between the kitchen and stairs, with a stone hearth in the lounge. Attribution and entrance are uncertain.",
     upper:
       "The seller confirms two bedrooms. Their positions, bed types and even the bathroom floor remain uncertain.",
-    garden: [-7.3, 1.62, -10.36],
+    garden: [-5.71, 1.62, -7.07],
   },
 ];
 // Plan coordinates start at the rear left corner as seen from the street.
@@ -161,7 +162,7 @@ export function rooms(root, unit, upper) {
         strip(material, a, c, sill / 2, sill);
         strip(timber, a - 0.04, c + 0.04, sill, 0.06, 0.19);
         strip(timber, a, c, 1.33, 0.055, 0.07);
-        const n = Math.max(2, Math.round(width / 0.55));
+        const n = Math.max(1, Math.round(width / 0.55));
         for (let i = 0; i <= n; i++) {
           const v = a + (i * width) / n;
           strip(
@@ -208,18 +209,17 @@ export function rooms(root, unit, upper) {
         ],
       };
   wall(0, d - 0.07, w, d - 0.07, frontDoors[number], stone, 0.72);
-  const garden =
-    number === "13"
-      ? upper
-        ? [[2.44, 2.8, "glass"]]
-        : [[4.49, 1.24]]
+  const garden = upper
+    ? gardenWindows
+        .filter((o) => o.wall === back && o.x > left && o.x < right)
+        .map((o) => [o.x - left, o.width, "window"])
+    : number === "13"
+      ? [[4.49, 1.22]]
       : number === "IV"
-        ? upper
-          ? [[2.4, 1, "window"]]
-          : [
-              [1.46, 1.14, "window"],
-              [4.25, 1.12],
-            ]
+        ? [
+            [2.62, 1.14],
+            [5.61, 0.21, "window"],
+          ]
         : [];
   wall(0, 0.07, w, 0.07, garden, stone);
   wall(

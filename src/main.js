@@ -311,13 +311,13 @@ function reset(smooth = true) {
     target = V(...u.garden);
     position = [
       V(2, 2.6, 4.35),
-      V(-0.4, 0.33, -5.6),
+      V(-0.25, 0.72, -6.3),
       V(8.7, 2.8, -1.1),
-      V(0.6, 3, -4.95),
+      V(-0.5, 0.82, -5.8),
     ][selected].multiplyScalar(Math.min(scale, 1.18));
   } else if (selected === 3) {
-    target = V(-7.6, 2.45, -4.85);
-    position = V(-3, 6, -13);
+    target = V(-7.1, 3.2, -5.84);
+    position = V(1.7, 1.7, -11.9);
   } else {
     target = V(u.door, 2.62, 9.25);
     position = [

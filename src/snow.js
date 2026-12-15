@@ -1,4 +1,5 @@
 import * as T from "three";
+import { rear } from "./rear.js";
 import { flat, wall, wood, gravel } from "./build.js";
 
 // The exterior batches have their transforms baked in metres. Sample the
@@ -20,11 +21,21 @@ function snowGrain() {
   return map;
 }
 
+const shelter = rear
+  .filter((bay) => bay.awning)
+  .map(
+    ({ left, right, wall, awning }) =>
+      new T.Vector4(awning.left ?? left, right, awning.edge, wall),
+  );
+// Side return between the gardens.
+shelter.push(new T.Vector4(-3.35, -0.31, -13.1, -7.9));
+
 function coated(source, grain) {
   const m = source.clone();
   // Retain a little relief from grass and paving.
   m.normalScale.multiplyScalar(0.16);
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.terraces = { value: shelter };
     shader.uniforms.snowGrain = { value: grain };
     const varying = "varying vec4 vSnow;\n";
     shader.vertexShader =
@@ -36,7 +47,7 @@ function coated(source, grain) {
       );
     shader.fragmentShader =
       varying +
-      "uniform sampler2D snowGrain;\n" +
+      `uniform sampler2D snowGrain; uniform vec4 terraces[${shelter.length}];\n` +
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -46,9 +57,13 @@ function coated(source, grain) {
                   + texture2D(snowGrain, p.xz / 23.).r * .32
                   + texture2D(snowGrain, p.xz / 3.5).r * .16;
       float settled = smoothstep(.44, .86, slope + .45 * (drift - .5));
-      // The covered dining terrace stays dry beneath its own roof.
-      if (p.y < 2.25 && abs(p.x + 1.2) < 2.43 && abs(p.z + 10.65) < 2.62)
-        settled = 0.;
+      // Keep the sheltered paving and furniture dry.
+      if (p.y < 2.55) {
+        for(int i=0; i<${shelter.length}; ++i) {
+          vec4 t = terraces[i];
+          if (p.x > t.x && p.x < t.y && p.z > t.z && p.z < t.w) settled = 0.;
+        }
+      }
       vec3 snow = vec3(.76,.85,.96) * (.85 + .26 * drift);
       diffuseColor.rgb = mix(diffuseColor.rgb, snow, settled * (.91 + .09 * smoothstep(.2,.6,drift)));`,
       );

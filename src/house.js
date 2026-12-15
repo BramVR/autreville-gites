@@ -1,4 +1,5 @@
 import * as T from "three";
+import { rear, gardenWall, wallWidth } from "./rear.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { kit, stone, roof, wood, wall, gravel, random } from "./build.js";
 export function buildHouse(root) {
@@ -89,32 +90,78 @@ export function buildHouse(root) {
       emissiveIntensity: 0,
     });
   b(stone, 0, 1.96, 2.2, 23.5, 5.72, 14.1, 0, 0, 0, 3.8);
-  for (const side of [-1, 1]) {
-    const z = 2.2 + side * 7.05;
-    b(stone, 0, 4.83, z - side * 0.08, 23.5, 0.17, 0.15);
-    const drop = 2.77,
-      run = 7.65,
+  // The garden end steps forward under a longer roof slope.
+  b(stone, -7.225, 1.91, -5.34, 9.05, 5.46, 1, 0, 0, 0, 3.8);
+  for (const x of [-11.75, -2.7])
+    face(
+      stone,
+      [
+        [x, 4.63, -5.84],
+        [x, 4.63, -4.85],
+        [x, 4.98, -4.85],
+      ],
+      [
+        [0, 0],
+        [0.26, 0],
+        [0.26, 0.09],
+      ],
+    );
+  const street = {
+    left: -12.025,
+    right: 12.025,
+    wall: 9.25,
+    eave: 9.85,
+    height: 4.76,
+  };
+  for (const { left, right, wall: z, eave, height } of [street, ...rear]) {
+    const side = Math.sign(z),
+      center = (left + right) / 2,
+      width = right - left;
+    const drop = 7.53 - height,
+      run = Math.abs(eave - 2.2),
       angle = Math.atan(drop / run);
+    const top = height + (Math.abs(eave - z) * drop) / run - 0.07;
+    const start = Math.max(left, -11.75),
+      end = Math.min(right, 11.75);
+    b(
+      stone,
+      (start + end) / 2,
+      top - 0.12,
+      z - side * 0.09,
+      end - start,
+      0.24,
+      0.16,
+    );
     roofPanel(
-      0,
+      center,
       7.53 - drop / 2,
-      2.2 + (side * run) / 2,
-      24.05,
+      (2.2 + eave) / 2,
+      width,
       0.17,
       Math.hypot(run, drop),
       side === 1 ? 0 : Math.PI,
       angle,
       3.65,
     );
-    b(oak, 0, 4.62, 2.2 + side * 9.85 - side * 2.2, 24, 0.17, 0.14);
+    b(oak, center, height - 0.105, eave, width, 0.13, 0.14);
     beam(
       metal,
-      [-12, 4.61, 2.2 + side * 7.7],
-      [12, 4.61, 2.2 + side * 7.7],
-      0.07,
+      [left, height - 0.09, eave + side * 0.08],
+      [right, height - 0.09, eave + side * 0.08],
+      0.064,
     );
-    for (let x = -11.65; x < 12; x += 0.57)
-      b(oak, x, 4.62, z + side * 0.24, 0.085, 0.12, 0.65, 0, angle * side);
+    for (let x = left + 0.3; x < right - 0.05; x += 0.57)
+      b(
+        oak,
+        x,
+        height - 0.06,
+        (z + eave) / 2,
+        0.085,
+        0.12,
+        Math.abs(eave - z),
+        0,
+        angle * side,
+      );
   }
   for (let x = -11.9; x < 12; x += 0.38)
     beam(
@@ -141,8 +188,14 @@ export function buildHouse(root) {
       ],
     );
     if (s === 1) b(m, x, 2.13, 2.2, 0.06, 5.43, 14.1);
-    for (let j of [-1, 1])
-      beam(0x675342, [x, 7.42, 2.2], [x, 4.64, 2.2 + j * 7.64], 0.082);
+    const end = s === 1 ? rear[rear.length - 1] : rear[0];
+    for (const slope of [end, street])
+      beam(
+        0x675342,
+        [x, 7.42, 2.2],
+        [x, slope.height - 0.12, slope.eave],
+        0.082,
+      );
   }
   for (const x of [-9, -3.6, 2.2, 10.15]) {
     const z = x === 10.15 ? 3.9 : 1.55;
@@ -289,24 +342,129 @@ export function buildHouse(root) {
     b(oak, 12.02, y, z, 0.05, h, 0.06);
     b(trim, 12, y - h * 0.5 - 0.1, z, 0.31, 0.095, w + 0.33);
   }
-  for (let i of [-10.2, -6.8, -3.7, -1.35]) {
-    windowAt(i, 2.04, 1.08, 1.47, -4.87, false);
-    windowAt(i, 3.95, 0.72, 0.77, -4.87, false);
+  // Narrow, single lights between the tiled canopies and the main eaves.
+  for (const { left, right, wall: z, awning, windows } of rear) {
+    if (!awning) continue;
+    const { high, low, edge, left: start = left } = awning;
+    const angle = Math.atan((high - low) / (z - edge));
+    const x = (start + right) / 2,
+      width = right - start;
+    roofPanel(
+      x,
+      (high + low) / 2 - 0.07 / Math.cos(angle),
+      (z + edge) / 2,
+      width,
+      0.14,
+      Math.hypot(high - low, z - edge),
+      Math.PI,
+      angle,
+      2.65,
+    );
+    b(oak, x, low - 0.19, edge + 0.17, width, 0.17, 0.18);
+    for (let a = start + 0.28; a < right; a += 0.62)
+      b(
+        oak,
+        a,
+        (high + low) / 2 - 0.19,
+        (z + edge) / 2,
+        0.091,
+        0.115,
+        Math.hypot(high - low, z - edge) + 0.09,
+        0,
+        -angle,
+      );
+    for (const { x, bottom, width: w, height: h, diamond } of windows) {
+      const y = bottom + h / 2;
+      b(trim, x, y, z - 0.015, w + 0.1, h, 0.065);
+      b(oak, x, y, z - 0.055, w, h - 0.045, 0.06);
+      b(glass, x, y, z - 0.089, w - 0.11, h - 0.12, 0.025);
+      b(trim, x, bottom + 0.025, z - 0.064, w + 0.14, 0.053, 0.18);
+      if (diamond) {
+        for (const a of [-1, 1])
+          for (const q of [-1, 1])
+            beam(
+              metal,
+              [x + a * 0.095, y, z - 0.106],
+              [x, y + q * 0.17, z - 0.106],
+              0.012,
+            );
+      }
+    }
   }
-  // Low garden-side extension and covered dining space.
-  b(stone, -7.65, 1.64, -6.22, 8.1, 2.66, 2.77);
-  for (let i of [-10, -5.3]) windowAt(i, 1.89, 1.37, 1.78, -7.63, false);
-  roofPanel(-2.8, 3.44, -6.42, 18, 0.14, 3.78, Math.PI, 0.28, 2.65);
-  roofPanel(-1.2, 2.87, -10.65, 5.07, 0.15, 5.6, Math.PI, 0.19, 2.65);
-  for (let x of [-3.35, 0.96]) {
-    b(oak, x, 2.65, -10.65, 0.16, 0.22, 5.56, 0, -0.19);
-    b(stone, x, 1.49, -13, 0.33, 2.11, 0.34);
+  // The right-hand terrace is open, with the door behind the posts.
+  function glazedDoor(x, y, z, w, h) {
+    b(oak, x, y, z - 0.055, w + 0.14, h + 0.1, 0.14);
+    b(glass, x, y, z - 0.14, w, h, 0.044);
+    b(oak, x, y, z - 0.168, 0.065, h, 0.042);
   }
-  b(oak, -1.2, 2.27, -13.21, 4.9, 0.2, 0.24);
-  b(oak, 0.99, 1.66, -5.05, 1.43, 2.26, 0.28);
-  b(glass, 0.99, 1.69, -5.21, 1.22, 2.08, 0.111);
-  b(oak, 0.99, 1.69, -5.28, 0.083, 2.08, 0.067);
-  b(wood, 6.52, 2, -5.01, 4.48, 4.93, 0.32);
+  glazedDoor(-9.13, 1.95, -5.84, 1.14, 2.06);
+  glazedDoor(0.99, 1.66, -4.85, 1.22, 2.08);
+  b(oak, -6.14, 2.19, -5.88, 0.21, 0.46, 0.1);
+  b(glass, -6.14, 2.19, -5.94, 0.13, 0.38, 0.03);
+  // The roadside wall joins the stone end of the covered terrace.
+  const [endX, , endZ] = gardenWall[0];
+  b(wall, endX, 1.83, (endZ - 5.84) / 2, wallWidth, 2.64, -5.84 - endZ);
+  for (const x of [endX - wallWidth / 2, endX + wallWidth / 2])
+    face(
+      wall,
+      [
+        [x, 3.15, endZ],
+        [x, 3.15, -5.84],
+        [x, 3.58, -5.84],
+      ],
+      [
+        [0, 0],
+        [1.1, 0],
+        [1.1, 0.22],
+      ],
+    );
+  for (let i = 1; i < gardenWall.length; i++) {
+    const [x, y, z] = gardenWall[i - 1],
+      [xx, yy, zz] = gardenWall[i];
+    const length = Math.hypot(xx - x, zz - z),
+      angle = Math.atan2(z - zz, xx - x);
+    const top = (y + yy) / 2,
+      base = 0.4;
+    b(
+      wall,
+      (x + xx) / 2,
+      (top - 0.06 + base) / 2,
+      (z + zz) / 2,
+      length + 0.025,
+      top - 0.06 - base,
+      wallWidth,
+      angle,
+      0,
+      0,
+      1.9,
+    );
+    const count = Math.ceil(length / 0.52);
+    for (let j = 0; j < count; j++) {
+      const t = (j + 0.5) / count;
+      b(
+        j % 3 === 0 ? 0x998267 : 0xb29d7c,
+        x + t * (xx - x),
+        y + t * (yy - y) - 0.068,
+        z + t * (zz - z),
+        length / count - 0.007,
+        0.136,
+        wallWidth + 0.052,
+        angle,
+      );
+    }
+  }
+  for (const x of [endX, -8.07, -3.26])
+    b(x === -3.26 ? oak : stone, x, 1.84, -7.94, 0.31, 2.53, 0.32);
+  for (const x of [-0.44, 4.52]) b(stone, x, 1.42, -7.81, 0.33, 2.28, 0.34);
+  b(wood, 8.52, 2.17, -4.94, 6.12, 5.32, 0.21);
+  for (let y = 0.12; y < 4.8; y += 0.18)
+    b(0x493828, 8.52, y, -5.048, 6.12, 0.011, 0.012);
+  // Side return between the two gardens, falling towards the gravel court.
+  roofPanel(-1.83, 2.87, -10.51, 5.22, 0.14, 3.05, Math.PI / 2, 0.095, 2.65);
+  b(wall, -3.19, 1.61, -10.47, 0.34, 2.74, 5.16);
+  b(oak, -0.48, 2.57, -10.46, 0.17, 0.18, 5.21);
+  b(stone, -0.48, 1.42, -12.88, 0.32, 2.28, 0.34);
+  b(wall, -1.84, 1.53, -12.91, 2.85, 2.58, 0.29);
   function table(x, y, z, { check = false, covered = false } = {}) {
     shadow(x, y + 0.003, z, 3.44, 2.87);
     const m = check ? 0xf0d6b7 : 0x996c49;
@@ -371,14 +529,15 @@ export function buildHouse(root) {
       }
     flowers(x + 0.16, y + 0.87, z, 0.095);
   }
-  b(gravel, -7.3, 0.876, -10.51, 4.35, 0.105, 4.27);
-  table(-7.3, 0.938, -10.36);
-  flowers(-8.8, 0.935, -9.33, 0.268);
-  flowers(-6.19, 0.935, -11.71, 0.21);
+  b(gravel, -6.45, 0.79, -7.13, 7.5, 0.28, 2.72);
+  table(-5.71, 0.938, -7.07, { covered: true });
+  flowers(-8.15, 0.935, -8.26, 0.268);
+  flowers(-4.12, 0.935, -8.16, 0.21);
   b(gravel, -6.58, 0.72, 11.58, 4.4, 0.15, 3.61);
   table(-6.6, 0.8, 11.8, { check: true });
-  b(gravel, -1.2, 0.52, -10.7, 5.51, 0.115, 5.6);
-  table(-1.1, 0.58, -10.65, { covered: true });
+  b(gravel, 1.37, 0.46, -6.52, 8.44, 0.235, 3.34);
+  b(gravel, 0.35, 0.45, -10.86, 7.11, 0.255, 5.34);
+  table(2.06, 0.58, -6.45, { covered: true });
   b(gravel, 15.77, 0.165, 1.58, 7.95, 0.12, 10.75, 0, 0, 0.0, 4);
   table(14, 0.23, 2);
   flowers(-7.99, 0.803, 10.57, 0.246);
@@ -404,7 +563,8 @@ export function buildHouse(root) {
   accessories.cyl(0x856046, 14, 0.32, 2, 0.035, 0.01);
   accessories.beam(metal, [14, 0.28, 2], [14, 2.7, 2], 0.034);
   accessories.cyl(0xf6e6c6, 14, 2.57, 2, 1.47, 0.47, 0.06, 10);
-  for (let x of [-4.3, 1.9]) b(wall, x, 0.98, -11.71, 0.32, 1.1, 7.7);
+  b(wall, -3.18, 0.98, -14.33, 0.32, 1.1, 2.64);
+  b(wall, 4.5, 0.81, -10.5, 0.32, 0.82, 5.55);
   b(wall, 15, 0.61, 7.32, 6.55, 1.08, 0.48);
   b(wall, 18, 0.42, 8.45, 0.42, 0.8, 2.6);
   for (let i = 0; i < 9; i++)
