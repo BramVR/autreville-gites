@@ -4,7 +4,7 @@
   "description": "Interactive site study of the four gîtes on Rue du Lavoir",
   "scripts": {
     "test": "node --test tools/solar.test.mjs && node tools/check.mjs",
-    "build": "esbuild src/main.js --bundle --minify --legal-comments=linked --outfile=docs/app.js",
+    "build": "esbuild src/main.js --bundle --target=safari15,chrome94 --minify --legal-comments=linked --outfile=docs/app.js",
     "format": "prettier --write src/*.js docs/index.html docs/style.css tools/*.mjs"
   },
   "keywords": [],

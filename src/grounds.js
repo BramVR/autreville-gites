@@ -1,5 +1,5 @@
 import * as T from "three";
-import { kit, random, grass, gravel, texture, V } from "./build.js";
+import { kit, random, grass, gravel, texture, lightMode, V } from "./build.js";
 import data from "./site.json";
 export function ground(x, z) {
   const u = T.MathUtils.clamp(x + 50, 0, 159.99),
@@ -290,7 +290,7 @@ function vegetation(root) {
         0.024,
       );
       // Keep finer forked branches visible after the leaves fall.
-      for (let j = 0; j < 4; j++) {
+      for (let j = 0; j < 4; j += lightMode ? 2 : 1) {
         const theta = a + 2.4 * j,
           tip = [
             bx + Math.cos(theta) * r * 0.53,
@@ -298,6 +298,7 @@ function vegetation(root) {
             bz + Math.sin(theta) * r * 0.53,
           ];
         beam(bark, [bx, by, bz], tip, 0.032, 0.009, 5);
+        if (lightMode) continue;
         for (let side of [-1, 1]) {
           const t = theta + side * 1.1;
           beam(

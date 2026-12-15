@@ -12,8 +12,7 @@
       content="An interactive architectural study of a four-gîte farmhouse in Autréville-Saint-Lambert, France. Explore the grounds, rooms and village."
     />
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="style.css" />
-    <script defer src="app.js"></script>
+    <link rel="stylesheet" href="style.css?v=2" />
   </head>
   <body>
     <header>
@@ -57,7 +56,41 @@
         ></canvas>
         <div id="pins"></div>
       </div>
-      <div id="loading" role="status">Preparing the estate…</div>
+      <div id="loading" role="status">
+        <div>
+          <div id="loadMessage">Preparing the estate…</div>
+          <div id="recovery" hidden>
+            <button type="button" onclick="location.reload()">Try again</button>
+            <a href="https://www.sfeerboerderij.be/">View property photos ↗</a>
+          </div>
+        </div>
+      </div>
+      <script>
+        // Keep a way out even if the bundle never arrives or cannot run.
+        (function () {
+          var panel = document.getElementById("loading");
+          var recovery = document.getElementById("recovery");
+          function help() {
+            if (panel.hidden || !recovery.hidden) return;
+            document.getElementById("loadMessage").textContent =
+              "The 3D view is taking longer than expected.";
+            recovery.hidden = false;
+          }
+          document.getElementById("info").onclick = function () {
+            document.getElementById("notes").showModal();
+          };
+          window.addEventListener(
+            "error",
+            function (event) {
+              if (event.target === window || event.target.tagName === "SCRIPT")
+                help();
+            },
+            true,
+          );
+          setTimeout(help, 15000);
+        })();
+      </script>
+      <script defer src="app.js?v=2"></script>
       <aside id="detail" hidden></aside>
       <div id="tools">
         <button id="home" title="Reset camera" aria-label="Reset camera">

@@ -17,6 +17,7 @@ body {
   margin: 0;
   display: flex;
   flex-direction: column;
+  height: 100vh;
   height: 100dvh;
   overflow: hidden;
 }
@@ -368,7 +369,20 @@ dialog .close {
   text-align: center;
   padding: 30px;
   z-index: 5;
-  pointer-events: none;
+}
+#recovery {
+  margin-top: 20px;
+  font:
+    15px/1.5 "Helvetica Neue",
+    Arial,
+    sans-serif;
+}
+#recovery button {
+  margin: 0 auto 15px;
+  padding: 10px 24px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 22px;
 }
 [hidden] {
   display: none !important;

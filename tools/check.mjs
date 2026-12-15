@@ -16,10 +16,20 @@ try {
   ]) {
     const p = await browser.newPage({
       viewport: { width, height },
+      hasTouch: width === 390,
+      isMobile: width === 390,
       reducedMotion: "reduce",
       timezoneId: width === 390 ? "America/New_York" : "Asia/Tokyo",
     });
     p.setDefaultTimeout(20000);
+    p.on("console", (m) => {
+      if (
+        /GL_INVALID|WebGL: INVALID|THREE.WebGLProgram: Shader Error/.test(
+          m.text(),
+        )
+      )
+        errors.push(m.text());
+    });
     p.on("pageerror", (e) => errors.push(e.message));
     p.on("response", (r) => {
       if (r.status() >= 400) errors.push(r.url() + " " + r.status());
@@ -28,13 +38,36 @@ try {
       await p.route(
         "https://local.invalid/autreville-gites/**",
         async (route) => {
-          const name = route.request().url().slice(url.length) || "index.html";
+          const name =
+            route.request().url().slice(url.length).split("?")[0] ||
+            "index.html";
           assert(!name.includes(".."));
           await route.fulfill({ path: resolve("docs", name) });
         },
       );
-    await p.goto(url);
+    let delayed;
+    if (!remote && width === 390)
+      await p.route("**/gravel_floor_03_diff.webp", (r) => {
+        delayed = r;
+      });
+    await p.goto(url, { waitUntil: "domcontentloaded" });
     await p.locator("#loading").waitFor({ state: "hidden" });
+    if (!remote && width === 390) {
+      assert(delayed, "the gravel texture should still be pending");
+      await p.locator("#light").tap();
+      assert(await p.locator("#daylight").isVisible());
+      await p.locator("#hideSun").tap();
+      await delayed.fallback();
+      assert.deepEqual(
+        await p.evaluate(() =>
+          performance
+            .getEntriesByType("resource")
+            .filter((e) => /nor_gl|heights.bin|region.webp/.test(e.name))
+            .map((e) => e.name),
+        ),
+        [],
+      );
+    }
     const click = async (selector) => p.locator(selector).click();
     const text = (s) => p.locator(s).textContent();
     const units = [
@@ -146,6 +179,13 @@ try {
       width +
         "px passed: four gîtes, gardens, floors, area, controls, notes, seasonal solar simulation",
     );
+    if (!remote && width === 390) {
+      await p.route("**/app.js*", (route) => route.abort());
+      await p.reload({ waitUntil: "domcontentloaded" });
+      await p.locator("#recovery button").waitFor();
+      await p.locator("#info").tap();
+      assert(await p.locator("#notes").isVisible());
+    }
     await p.close();
   }
 } finally {

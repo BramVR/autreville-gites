@@ -15,8 +15,20 @@ const calendar = new Intl.DateTimeFormat("sv-SE", {
   month: "2-digit",
   day: "2-digit",
 });
-export const localDate = (d) => calendar.format(d);
-export const localTime = (d) => clock.format(d);
+// Region preferences can override the order and separators of formatted dates.
+function parts(formatter, d) {
+  return Object.fromEntries(
+    formatter.formatToParts(d).map(({ type, value }) => [type, value]),
+  );
+}
+export function localDate(d) {
+  const { year, month, day } = parts(calendar, d);
+  return [year, month, day].join("-");
+}
+export function localTime(d) {
+  const { hour, minute } = parts(clock, d);
+  return (hour === "24" ? "00" : hour) + ":" + minute;
+}
 const minute = 60000;
 // At UTC midnight Paris is always one or two hours ahead. Measure
 // from local midnight so even the two 02:30s in October remain distinct.

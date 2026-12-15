@@ -4,6 +4,8 @@
 
 Four adjoining gîtes in Autréville-Saint-Lambert, Meuse. Select a door or a name to inspect an entrance and garden. Switch floors to isolate a furnished cutaway. Estate returns to all four homes on that floor. Area locates the building and neighbouring farms in the village. Drag to orbit, pinch or scroll to zoom, or focus the canvas and use the arrow and plus/minus keys. The house mark resets the presentation.
 
+The exterior opens on the first rendered frame. Surface images fill in as they arrive. Phones use lighter trees, shadows and textures. Interior models and the area map load on demand. If the scene fails to start, use **Try again** or open the property photos.
+
 ## Sun and seasons
 
 Open **Sun & seasons** in Exterior. Pick a season or a date, drag the chart through 24 hours, or jump to sunrise, solar noon or sunset. Play runs a sunrise-to-sunset cycle in 24 seconds. Now samples the current time in France. To compare terraces, choose a gîte, use View garden and select the other gîtes in turn. The time stays fixed while paused. The default is 21 June at 16:00 in the current year.

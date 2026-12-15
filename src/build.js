@@ -7,19 +7,35 @@ export function random() {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return seed / 4294967296;
 }
+export const lightMode = matchMedia(
+  "(pointer: coarse), (max-width: 840px)",
+).matches;
 export const manager = new T.LoadingManager(),
-  loader = new T.TextureLoader(manager);
-export function texture(url) {
-  let t = loader.load("assets/" + url);
+  loader = new T.ImageLoader(manager);
+export function texture(url, fallback = "#888e73") {
+  // A slow image must never hold up the first usable frame.
+  const pixel = document.createElement("canvas");
+  pixel.width = pixel.height = 1;
+  const ctx = pixel.getContext("2d");
+  ctx.fillStyle = fallback;
+  ctx.fillRect(0, 0, 1, 1);
+  const t = new T.Texture(pixel);
+  t.needsUpdate = true;
+  loader.load("assets/" + url, (image) => {
+    // WebGL texture storage has immutable dimensions. Retire the 1px allocation.
+    t.dispose();
+    t.image = image;
+    t.needsUpdate = true;
+  });
   t.wrapS = t.wrapT = T.RepeatWrapping;
   t.anisotropy = 4;
   t.colorSpace = T.SRGBColorSpace;
   return t;
 }
-function surface(name, boost = 1, normal = 0.7) {
-  const map = texture(name + "_diff.webp"),
-    normalMap = texture(name + "_nor_gl.webp");
-  normalMap.colorSpace = T.NoColorSpace;
+function surface(name, fallback, boost = 1, normal = 0.7) {
+  const map = texture(name + "_diff.webp", fallback),
+    normalMap = lightMode ? null : texture(name + "_nor_gl.webp", "#8080ff");
+  if (normalMap) normalMap.colorSpace = T.NoColorSpace;
   return new T.MeshStandardMaterial({
     map,
     normalMap,
@@ -28,12 +44,12 @@ function surface(name, boost = 1, normal = 0.7) {
     side: T.DoubleSide,
   });
 }
-export const stone = surface("yellow_stone_wall", 1.45),
-  roof = surface("clay_roof_tiles", 1.38),
-  grass = surface("leafy_grass", 1.17, 0.45),
-  gravel = surface("gravel_floor_03", 2.1),
-  wall = surface("rustic_stone_wall_02", 1.42),
-  wood = surface("oak_wood_planks", 1);
+export const stone = surface("yellow_stone_wall", "#bb9e72", 1.45),
+  roof = surface("clay_roof_tiles", "#a65e41", 1.38),
+  grass = surface("leafy_grass", "#80904d", 1.17, 0.45),
+  gravel = surface("gravel_floor_03", "#897a68", 2.1),
+  wall = surface("rustic_stone_wall_02", "#99836a", 1.42),
+  wood = surface("oak_wood_planks", "#a67a52", 1);
 export const flat = new T.MeshStandardMaterial({
   vertexColors: true,
   side: T.DoubleSide,

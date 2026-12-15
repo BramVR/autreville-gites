@@ -3,7 +3,7 @@ import { daylight } from "./daylight.js";
 import { direction } from "./solar.js";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { V, manager } from "./build.js";
+import { V, manager, lightMode } from "./build.js";
 import { buildHouse } from "./house.js";
 import { landscape, district } from "./grounds.js";
 import { rooms, units, barn } from "./rooms.js";
@@ -16,30 +16,29 @@ const canvas = $("#model"),
   stage = $("#stage");
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(38, 1, 0.12, 1800);
-if (
-  !canvas.getContext("webgl2", {
-    antialias: true,
-    powerPreference: "high-performance",
-  })
-) {
-  $("#info").onclick = () => $("#notes").showModal();
-  loading.innerHTML =
-    "<div><p>This model needs WebGL 2.</p><p>Open the property notes for details, maps and photographs.</p></div>";
-  $("#views").hidden = true;
-  $("#sources").innerHTML = units
-    .map((u) => `<a href="${u.url}">${u.name} ↗</a>`)
-    .join(" · ");
+const options = { antialias: !lightMode, powerPreference: "default" };
+const context = canvas.getContext("webgl2", options);
+if (!context) {
+  $("#loadMessage").textContent = "This view needs WebGL 2.";
+  $("#recovery").hidden = false;
   throw new Error("WebGL 2 unavailable");
 }
-const render = new T.WebGLRenderer({
-  canvas,
-  antialias: true,
-  powerPreference: "high-performance",
+const render = new T.WebGLRenderer({ canvas, context, ...options });
+canvas.addEventListener("webglcontextlost", () => {
+  loading.hidden = false;
+  $("#loadMessage").textContent = "3D rendering paused.";
+  $("#recovery").hidden = false;
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  render.shadowMap.needsUpdate = true;
+  invalidate();
 });
 render.shadowMap.enabled = true;
 render.shadowMap.type = T.PCFShadowMap;
 render.shadowMap.autoUpdate = false;
-render.setPixelRatio(Math.min(window.devicePixelRatio, 1.65));
+render.setPixelRatio(
+  Math.min(window.devicePixelRatio, lightMode ? 1.25 : 1.65),
+);
 const controls = new OrbitControls(camera, canvas);
 controls.enablePan = false;
 controls.enableDamping = false;
@@ -49,7 +48,7 @@ const sky = new T.HemisphereLight(0xfff9ec, 0xd1dfde, 1.95),
   sun = new T.DirectionalLight(0xffeed3, 2.13);
 sun.position.set(-23, 34, 26);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.setScalar(lightMode ? 1024 : 2048);
 Object.assign(sun.shadow.camera, {
   left: -28,
   right: 28,
@@ -66,7 +65,8 @@ const outside = new T.Group(),
   house = new T.Group(),
   land = new T.Group(),
   floor = [new T.Group(), new T.Group()];
-const roomGroups = floor.map((g, j) => {
+const roomGroups = [];
+function makeFloor(g, j) {
   const groups = units.map((u) => {
     const o = new T.Group();
     rooms(o, u, j);
@@ -86,7 +86,7 @@ const roomGroups = floor.map((g, j) => {
   plane.receiveShadow = true;
   g.add(plane);
   return groups;
-});
+}
 scene.add(outside, house, land, ...floor);
 const atmosphere = makeSky();
 outside.add(atmosphere.dome);
@@ -155,17 +155,17 @@ let view = "outside",
   showInfo = true,
   active = [],
   moving = null,
-  dirty = true,
-  loaded = false;
-let readyMap = false;
-const layers = district(land)
-  .then(() => {
-    readyMap = true;
-    invalidate();
-  })
-  .catch(() => {
-    readyMap = false;
-  });
+  dirty = true;
+let area;
+function loadArea() {
+  area ??= district(land)
+    .then(invalidate)
+    .catch(() => {
+      area = null;
+      if (land.visible)
+        $("#status").textContent = "Area unavailable · Tap Area to retry";
+    });
+}
 const nav = $("#units"),
   overview =
     '<svg viewBox="0 0 24 24"><path d="M2 12 12 3l10 9M5 10v11h14V10M10 21v-7h4v7"/></svg>';
@@ -200,10 +200,11 @@ function frame(now) {
     controls.update();
     dirty = true;
   }
-  if (dirty) {
+  if (dirty && !context.isContextLost()) {
     render.render(scene, camera);
     placeLabels();
     dirty = false;
+    if (!context.isContextLost()) loading.hidden = true;
   }
 }
 render.setAnimationLoop(frame);
@@ -358,8 +359,11 @@ function updateScene(smooth = true) {
   outside.visible = view === "outside";
   house.visible = outside.visible || view === "land";
   land.visible = view === "land";
+  if (land.visible) loadArea();
   floor.forEach((g, j) => {
     g.visible = view === (j ? "upper" : "ground");
+    if (!g.visible) return;
+    roomGroups[j] ??= makeFloor(g, j);
     roomGroups[j].forEach((o, i) => (o.visible = !u || i === selected));
   });
   if (!outside.visible) study.close();
@@ -520,21 +524,6 @@ canvas.onkeydown = (e) => {
   controls.update();
   invalidate();
 };
-function done() {
-  loading.hidden = true;
-  render.shadowMap.needsUpdate = true;
-  invalidate();
-}
-manager.onLoad = () => {
-  loaded = true;
-  done();
-};
-layers.then(() => {
-  if (!readyMap) {
-    $("#status").textContent = "Area data unavailable";
-    $("[data-v=land]").disabled = true;
-  }
-  if (loaded) done();
-});
+manager.onProgress = invalidate;
 study.reset();
 updateScene(false);

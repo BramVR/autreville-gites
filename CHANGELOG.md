@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Open the estate while textures download, cut phone memory use, load floors and terrain on demand and offer recovery if 3D startup fails.
+
 ## 1.1.0
 
 - Simulate French local sunlight, moving shadows, seasonal vegetation and night lighting, with date selection, daylight playback and a consistent garden view across all four gîtes.
