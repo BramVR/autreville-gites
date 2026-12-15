@@ -1,0 +1,21 @@
+{
+  "name": "autreville-gites",
+  "version": "1.0.0",
+  "description": "Interactive site study of the four gîtes on Rue du Lavoir",
+  "scripts": {
+    "test": "node tools/check.mjs",
+    "build": "esbuild src/main.js --bundle --minify --legal-comments=linked --outfile=docs/app.js",
+    "format": "prettier --write src/*.js docs/index.html docs/style.css tools/*.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.3"
+  }
+}

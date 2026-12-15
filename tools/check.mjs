@@ -1,0 +1,102 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+const browser = await chromium.launch({
+  channel: "chrome",
+  args: ["--enable-unsafe-swiftshader"],
+});
+const remote = process.argv[2];
+const url = remote || "https://local.invalid/autreville-gites/";
+const errors = [];
+try {
+  for (const [width, height] of [
+    [1280, 820],
+    [390, 844],
+  ]) {
+    const p = await browser.newPage({
+      viewport: { width, height },
+      reducedMotion: "reduce",
+    });
+    p.setDefaultTimeout(20000);
+    p.on("pageerror", (e) => errors.push(e.message));
+    p.on("response", (r) => {
+      if (r.status() >= 400) errors.push(r.url() + " " + r.status());
+    });
+    if (!remote)
+      await p.route(
+        "https://local.invalid/autreville-gites/**",
+        async (route) => {
+          const name = route.request().url().slice(url.length) || "index.html";
+          assert(!name.includes(".."));
+          await route.fulfill({ path: resolve("docs", name) });
+        },
+      );
+    await p.goto(url);
+    await p.locator("#loading").waitFor({ state: "hidden" });
+    const click = async (selector) => p.locator(selector).click();
+    const text = (s) => p.locator(s).textContent();
+    const units = [
+      "L’Autre Maison",
+      "Maison des Voisins",
+      "Numéro 15",
+      "Private gîte",
+    ];
+    assert.equal(await p.locator("#pins button").count(), 4);
+    assert(
+      await p
+        .locator("#model")
+        .evaluate((c) => c.width > 0 && c.getContext("webgl2") !== null),
+    );
+    assert(
+      await p.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await click("#pins button:first-child");
+    assert.equal(await text("#detail h2"), units[0]);
+    for (let i = 0; i < 4; i++) {
+      await click('[data-id="' + i + '"]');
+      assert.equal(await text("#detail h2"), units[i]);
+      await click("#detail .jump");
+      assert.equal(await text("#detail .jump"), "View entrance");
+      await click("[data-v=ground]");
+      assert.match(await text("#status"), /Illustrative/);
+      assert.match(await text("#pins"), /Kitchen/);
+      await click("#detail .jump");
+      assert.match(await text("#pins"), /Bedroom 2/);
+      assert.match(await text("#pins"), i === 1 ? /WC/ : /Bathroom/);
+      await click('[data-id="-1"]');
+      assert.equal(await p.locator("#pins button").count(), 5);
+      await click("[data-v=outside]");
+    }
+    await click("#in");
+    await click("#out");
+    await click("#home");
+    await click("#light");
+    assert.equal(
+      await p.locator("#light").getAttribute("aria-pressed"),
+      "true",
+    );
+    await click("#tags");
+    assert(await p.locator("#pins").isHidden());
+    await click("#brand");
+    await click("[data-v=land]");
+    assert.match(await text("#detail"), /3,090/);
+    await click("#detail .jump");
+    assert.equal(await text("#detail .jump"), "Back to field");
+    await click("#info");
+    assert(await p.locator("#notes").isVisible());
+    await p.keyboard.press("Escape");
+    assert(await p.locator("#notes").isHidden());
+    await click("#brand");
+    assert.equal(await p.locator("#pins button:visible").count(), 4);
+    assert.deepEqual(errors, []);
+    console.log(
+      width + "px passed: four gîtes, gardens, floors, area, controls, notes",
+    );
+    await p.close();
+  }
+} finally {
+  await browser.close();
+}
