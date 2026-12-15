@@ -202,6 +202,12 @@ function frame(now) {
     dirty = true;
   }
   if (dirty && !context.isContextLost()) {
+    if (scene.fog) {
+      // Preserve contrast when the camera pulls back to include the village.
+      const distance = controls.getDistance();
+      scene.fog.near = Math.max(80, distance + 8);
+      scene.fog.far = scene.fog.near + 113;
+    }
     render.render(scene, camera);
     placeLabels();
     dirty = false;
@@ -262,7 +268,7 @@ function reset(smooth = true) {
     controls.minAzimuthAngle = angle - 1.23;
     controls.maxAzimuthAngle = angle + 1.23;
   }
-  controls.maxDistance = view === "land" ? 595 : inner ? 110 : 121;
+  controls.maxDistance = view === "land" ? 595 : inner ? 110 : 195;
   controls.minDistance = view === "land" ? 46 : inner ? 3.2 : 3;
   controls.maxPolarAngle = view === "land" ? 0.95 : inner ? 1.12 : 1.46;
   if (view === "land") {
@@ -291,7 +297,7 @@ function reset(smooth = true) {
       .multiplyScalar(distance + depth * 0.17);
   } else if (!u) {
     target = V(0, 2.6, 2);
-    position = V(12, 13, 34).multiplyScalar(scale);
+    position = V(-0.9, mobile() ? 12.5 : 5.4, 35).multiplyScalar(scale);
   } else if (terrace) {
     target = V(...u.garden);
     position = [
@@ -308,7 +314,7 @@ function reset(smooth = true) {
     position = [
       V(0.5, 2.1, 8.7),
       V(2.6, 1.85, 8.9),
-      V(6, 2.86, 9.7),
+      V(-3.65, 1.74, 9.35),
       V(2.6, 3.2, 8.4),
     ][selected].multiplyScalar(Math.min(scale, 1.18));
   }
@@ -350,6 +356,10 @@ function placeLabels() {
   const w = stage.clientWidth,
     h = stage.clientHeight,
     placed = [];
+  const wide =
+    view === "outside" &&
+    selected === -1 &&
+    controls.getDistance() > Math.min(170, Math.max(90, 60 / camera.aspect));
   for (const { el, p, streetDoor } of active) {
     if (view === "outside" && selected === -1 && streetDoor) {
       p.z = camera.position.z < 2 ? 2.2 : 9.6;
@@ -359,7 +369,13 @@ function placeLabels() {
       x = ((v.x + 1) * w) / 2,
       y = ((1 - v.y) * h) / 2;
     el.hidden =
-      v.z > 1 || v.z < -1 || x < 15 || x > w - 15 || y < 46 || y > h - 63;
+      wide ||
+      v.z > 1 ||
+      v.z < -1 ||
+      x < 15 ||
+      x > w - 15 ||
+      y < 46 ||
+      y > h - 63;
     if (el.hidden) continue;
     const l = el.offsetWidth / 2;
     const px = Math.max(l + 6, Math.min(w - 6 - l, x));
@@ -427,8 +443,17 @@ function updateScene(smooth = true) {
     detail.innerHTML =
       close +
       (land.visible
-        ? `<small>Autréville-Saint-Lambert</small><h2>The surroundings</h2><p>Meadow across the lane, farm buildings to the southeast. The seller leases a rear field. The dashed outline marks a possible match, ZA 174 (3,090 m²). Its identity and transfer are unconfirmed.</p><a href="https://www.google.com/maps/@49.560874,5.128732,19z/data=!3m1!1e3" target="_blank" rel="noopener">Google Maps ↗</a><button class="jump">Whole village</button>`
+        ? `<small>Autréville-Saint-Lambert</small><h2>The surroundings</h2><p>Meadow across the lane, farm buildings to the southeast. The seller leases a rear field. The dashed outline marks a possible match, ZA 174 (3,090 m²). Its identity and transfer are unconfirmed.</p><a href="https://www.google.com/maps/@49.560874,5.128732,19z/data=!3m1!1e3" target="_blank" rel="noopener">Google Maps ↗</a><button id="surroundings" class="evidence">3D surroundings</button><button class="jump">Whole village</button>`
         : `<small>${selected === 3 ? "Owner use · Illustrative" : "Gîte " + u.number + " · 2 bedrooms · 4 guests"}</small><h2>${u.name}</h2><p>${u[view]}</p>${inside ? '<button class="evidence" aria-haspopup="dialog">Photo evidence</button>' : `<a href="${u.url}" target="_blank" rel="noopener">${selected === 3 ? "Seller’s listing" : "Original photos"} ↗</a>`}<button class="jump">${inside ? (view === "ground" ? "See upstairs" : "See ground floor") : terrace ? (selected === 3 ? "View building" : "View entrance") : "View garden"}</button>`);
+    if (land.visible)
+      $("#surroundings").onclick = () => {
+        changeView("outside");
+        camera.position
+          .copy(controls.target)
+          .add(mobile() ? V(-18, 171, 66) : V(86, 141, 63));
+        controls.update();
+        invalidate();
+      };
     if (inside)
       detail.querySelector(".evidence").onclick = () => showEvidence(u);
     detail.querySelector(".close").onclick = () => {

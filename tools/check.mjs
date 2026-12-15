@@ -188,6 +188,17 @@ try {
     assert.match(await text("#detail"), /3,090/);
     await click("#detail .jump");
     assert.equal(await text("#detail .jump"), "Back to field");
+    await click("#surroundings");
+    assert.equal(
+      await p.locator("[data-v=outside]").getAttribute("aria-current"),
+      "true",
+    );
+    await p.locator("#pins button").first().waitFor({ state: "hidden" });
+    assert(await p.locator("#detail").isHidden());
+    const village = await shot();
+    await click("#home");
+    await p.locator("#pins button").first().waitFor({ state: "visible" });
+    assert(!village.equals(await shot()));
     await click("#info");
     assert(await p.locator("#notes").isVisible());
     await p.keyboard.press("Escape");

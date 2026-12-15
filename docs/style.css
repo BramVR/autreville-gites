@@ -310,6 +310,9 @@ p {
   font-size: 13px;
   text-underline-offset: 3px;
 }
+#surroundings {
+  margin-left: 14px;
+}
 #detail .evidence {
   display: inline-flex;
   min-height: 32px;

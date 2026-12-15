@@ -1,15 +1,26 @@
 import * as T from "three";
-import { kit, random, grass, gravel, texture, lightMode, V } from "./build.js";
+import { kit, random, grass, texture, lightMode, V } from "./build.js";
 import data from "./site.json";
+import surroundings from "./surroundings.json";
+import { lanes, neighbours } from "./surroundings.js";
+const { axis, local } = data;
+const size = axis.length;
+function cell(x) {
+  const u = T.MathUtils.clamp(x, axis[0], axis[size - 1] - 0.001);
+  return (
+    (size - 1) / 2 +
+    T.MathUtils.clamp(u, -40, 40) +
+    (Math.sign(u) * Math.max(0, Math.abs(u) - 40)) / 4
+  );
+}
 export function ground(x, z) {
-  const u = T.MathUtils.clamp(x + 50, 0, 159.99),
-    v = T.MathUtils.clamp(z + 65, 0, 109.99),
+  const u = cell(x),
+    v = cell(z),
     a = Math.floor(u),
     b = Math.floor(v),
-    i = 161 * b + a,
-    H = data.local;
-  const f = (j) => T.MathUtils.lerp(H[j], H[j + 1], u - a);
-  const h = T.MathUtils.lerp(f(i), f(i + 161), v - b) / 100;
+    i = b * size + a;
+  const f = (j) => T.MathUtils.lerp(local[j], local[j + 1], u - a);
+  const h = T.MathUtils.lerp(f(i), f(i + size), v - b) / 100;
   if (Math.abs(x + 7.3) < 2.4 && Math.abs(z + 10.2) < 2.6) return 0.82;
   if (Math.abs(x + 1.2) < 3.15 && Math.abs(z + 10.7) < 3.3) return 0.46;
   if (Math.abs(x + 6.6) < 2.7 && Math.abs(z - 11.58) < 2.28) return 0.65;
@@ -26,24 +37,31 @@ export function ground(x, z) {
   );
 }
 export function landscape(root) {
-  const { box, beam, finish } = kit(root);
+  const { beam, finish } = kit(root);
   const m = grass.clone();
   m.vertexColors = true;
-  let g = new T.PlaneGeometry(320, 312, 320, 312);
-  g.rotateX(-Math.PI / 2);
-  g.translate(28, 0, -13);
+  const g = new T.PlaneGeometry(1, 1, size - 1, size - 1);
+  g.setAttribute("uv1", g.attributes.uv.clone());
   const p = g.attributes.position,
     colors = [];
   for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i),
-      z = p.getZ(i);
-    p.setY(i, ground(x, z));
+    const x = axis[i % size],
+      z = axis[Math.floor(i / size)];
+    p.setXYZ(i, x, ground(x, z), z);
     const variation =
       0.95 +
-      0.1 * Math.sin(x * 0.48 + Math.sin(z * 0.7)) +
-      0.13 * Math.cos(z * 0.27) +
-      0.14 * random();
-    colors.push(variation * 0.78, variation * 1.16, variation * 0.69);
+      0.06 * Math.sin(x * 0.17 + Math.sin(z * 0.33)) +
+      0.085 * Math.cos(z * 0.12 + x * 0.047) +
+      0.085 * random();
+    // Coarse ground-cover samples distinguish pale farmyards from pasture.
+    const tone = data.tone[i],
+      yard = Math.max(0, tone - 1) / 6;
+    const value = variation * (1 + Math.min(tone, 1) * 0.105);
+    colors.push(
+      value * (0.87 + yard * 1.72),
+      value * (1.04 + yard * 0.34),
+      value * (0.83 + yard * 2.85),
+    );
     g.attributes.uv.setXY(i, x / 5, z / 5);
   }
   g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
@@ -51,114 +69,8 @@ export function landscape(root) {
   let lawn = new T.Mesh(g, m);
   lawn.receiveShadow = true;
   root.add(lawn);
-  function path(coords, width, mat, offset) {
-    const curve = new T.CatmullRomCurve3(coords.map(([x, z]) => V(x, 0, z))),
-      pos = [],
-      uv = [],
-      idx = [];
-    for (let i = 0; i <= 120; i++) {
-      const a = curve.getPointAt(i / 120),
-        d = curve.getTangentAt(i / 120);
-      for (let j = 0; j <= 6; j++) {
-        const x = a.x + (j / 6 - 0.5) * d.z * width,
-          z = a.z - (j / 6 - 0.5) * d.x * width;
-        pos.push(x, ground(x, z) + offset, z);
-        uv.push(((j / 6) * width) / 3, (i * curve.getLength()) / 360);
-        const k = 7 * i + j;
-        if (i && j) idx.push(k - 8, k - 1, k, k - 8, k, k - 7);
-      }
-    }
-    const geo = new T.BufferGeometry();
-    geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-    geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-    geo.setIndex(idx);
-    geo.computeVertexNormals();
-    const obj = new T.Mesh(geo, mat);
-    obj.receiveShadow = true;
-    root.add(obj);
-  }
-  const lane = [
-    [-50, 50],
-    [-29, 26],
-    [-15, 13],
-    [-14, 0],
-    [-13, -11],
-    [-8, -31],
-    [2, -46],
-    [27, -78],
-  ];
-  const road = gravel.clone();
-  road.color.setRGB(1.45, 1.42, 1.29);
-  path(lane, 4.7, gravel, 0.087);
-  path(lane, 3.8, road, 0.126);
-  path(
-    [
-      [-15, 13],
-      [-10, 15],
-      [-4, 15],
-      [3, 12.6],
-      [12, 11.67],
-      [16, 8],
-    ],
-    1.61,
-    gravel,
-    0.08,
-  );
-  path(
-    [
-      [-15, 13],
-      [-16, 22],
-      [-13, 39],
-      [-14, 60],
-    ],
-    3.4,
-    road,
-    0.12,
-  );
-  path(
-    [
-      [5.3, 12.6],
-      [5.34, 10.85],
-      [5.35, 9.17],
-    ],
-    3.82,
-    gravel,
-    0.09,
-  );
-  path(
-    [
-      [4, -42],
-      [4, -34],
-      [2, -22],
-      [-2, -16],
-    ],
-    1.8,
-    gravel,
-    0.085,
-  );
-  for (const poly of data.barn) {
-    const [a, b, c] = poly,
-      len = (v, w) => Math.hypot(w[0] - v[0], w[1] - v[1]);
-    const w = len(a, b),
-      d = len(b, c),
-      x = (a[0] + c[0]) / 2,
-      z = (a[1] + c[1]) / 2,
-      y = ground(x, z),
-      angle = -Math.atan2(b[1] - a[1], b[0] - a[0]);
-    box(0x9c896b, x, y + 1, z, w, 5.6, d, angle);
-    for (const side of [-1, 1])
-      box(
-        side === 1 ? 0x9d7761 : 0x867b70,
-        x + (side * Math.sin(angle) * d) / 4,
-        y + 3.84 + d * 0.054,
-        z + (side * Math.cos(angle) * d) / 4,
-        w + 0.5,
-        0.21,
-        d * 0.52 + 0.32,
-        angle,
-        side * 0.213,
-      );
-  }
+  lanes(root, g);
+  const distant = neighbours(root, ground);
   for (let x = 14; x < 26; x += 1.84) {
     for (let h of [0.39, 0.94])
       beam(
@@ -182,6 +94,7 @@ export function landscape(root) {
       .lerp(new T.Color(0xc2ec99), cover)
       .lerp(new T.Color(0xffcf84), fall * cover);
     m.color.copy(tint).multiplyScalar(1.33);
+    distant(cover, fall);
     foliage(cover, fall, T.MathUtils.smoothstep(d, 105, 159));
     return cover;
   };
@@ -268,12 +181,12 @@ function vegetation(root) {
   function tree(x, z, h, r) {
     const y = ground(x, z),
       hue = 0.171 + random() * 0.057,
-      bark = 0x594737;
+      bark = h > 12 && z > 10 ? 0xb7ad94 : 0x594737;
     beam(
       bark,
       [x, y - 0.35, z],
       [x + 0.09, y + h * 0.78, z - 0.17],
-      h * 0.024,
+      h * 0.017,
       0.04,
     );
     for (let i = 0; i < 8; i++) {
@@ -281,7 +194,7 @@ function vegetation(root) {
         rad = r * (0.36 + random() * 0.44),
         bx = x + rad * Math.sin(a),
         bz = z + rad * Math.cos(a),
-        by = y + h * (0.53 + i * 0.055);
+        by = y + h * (0.51 + i * 0.044);
       beam(
         bark,
         [x, y + h * (0.23 + i * 0.047), z],
@@ -318,35 +231,8 @@ function vegetation(root) {
       crown(bx, by, bz, r * 0.63, hue, h > 6 ? 59 : 36);
     }
   }
-  for (const treeSpec of [
-    [-17, 20, 6, 2.1],
-    [20, 19, 7.8, 2.16],
-    [-16, -12, 8, 2.6],
-    [6, -13, 7, 3.4],
-    [15, -10, 6, 3],
-    [26, 8.5, 6.6, 2.6],
-    [25, -3, 5, 2.9],
-    [29, 14, 8, 3.6],
-    [-20, 18, 8, 3.7],
-    [-22, 23, 9, 3.2],
-    [-16, 29, 6, 3],
-    [-5, -26, 8, 3],
-    [-14, -23, 6, 2.8],
-    [5, -23, 10, 5],
-    [29, -28, 6, 3],
-  ])
-    tree(...treeSpec);
-  for (let i = 0; i < 42; i++) {
-    let x = random() * 94 - 36;
-    tree(x, -24 - random() * 15, 5 + random() * 9, 2.2 + random() * 3);
-  }
-  for (let i = 0; i < 27; i++)
-    tree(
-      30 + random() * 53,
-      random() * 27 - 11,
-      4 + random() * 4,
-      1.9 + random() * 1.8,
-    );
+  for (const [x, z, h, r] of surroundings.trees)
+    if (Math.hypot(x, z) <= 39) tree(x, z, h, r);
   const deciduous = index.length;
   function hedge(x, z, tx, tz, h = 1.3) {
     const n = Math.ceil(Math.hypot(tx - x, tz - z) / 0.51);
