@@ -48,7 +48,6 @@ export function lanes(root, terrain) {
       ctx.restore();
     }
   const road = gravel.clone();
-  road.color.setRGB(0.91, 0.93, 0.95);
   road.map = new T.CanvasTexture(mask);
   road.map.colorSpace = T.SRGBColorSpace;
   road.map.channel = 1;
@@ -60,6 +59,7 @@ export function lanes(root, terrain) {
   const mesh = new T.Mesh(terrain, road);
   mesh.receiveShadow = true;
   root.add(mesh);
+  return road;
 }
 
 function buildings(root, ground) {

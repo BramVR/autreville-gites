@@ -148,6 +148,37 @@ try {
     assert.equal(await text("#readout"), "12:38");
     assert.match(await text("#solarAngle"), /17° high · S/);
     assert(!summer.equals(await shot()));
+    // Check visible snow near the season boundaries, with almost identical
+    // solar angles and bare trees on either side. Ignore the sky and controls.
+    async function snowFraction(iso) {
+      await date.fill(iso);
+      return p.evaluate(
+        async (png) => {
+          const image = new Image();
+          image.src = "data:image/png;base64," + png;
+          await image.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = 100;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(image, 0, 0, 100, 100);
+          const { data } = ctx.getImageData(0, 44, 100, 36);
+          let count = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const [red, green, blue] = data.subarray(i, i + 3);
+            if (red > 128 && blue >= red && blue >= green) count++;
+          }
+          return count / 3600;
+        },
+        (await shot()).toString("base64"),
+      );
+    }
+    const before = await snowFraction("2026-11-30");
+    const december = await snowFraction("2026-12-01");
+    const february = await snowFraction("2028-02-29");
+    const after = await snowFraction("2028-03-01");
+    assert(december > before + 0.1, `December snow: ${before} → ${december}`);
+    assert(february > after + 0.1, `Spring thaw: ${february} → ${after}`);
+    await date.fill("2026-12-21");
     await click("#rise");
     const morning = await shot();
     await click("#set");
@@ -208,7 +239,7 @@ try {
     assert.deepEqual(errors, []);
     console.log(
       width +
-        "px passed: four gîtes, gardens, floors, area, controls, notes, seasonal solar simulation",
+        "px passed: four gîtes, gardens, floors, area, controls, notes, seasonal solar simulation, snow cover",
     );
     if (!remote && width === 390) {
       await p.route("**/app.js*", (route) => route.abort());

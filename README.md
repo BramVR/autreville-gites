@@ -22,6 +22,8 @@ Select **Ground floor** or **Upstairs**, then a gîte. **Photo evidence** explai
 
 Open **Sun & seasons** in Exterior. Pick a season or a date, drag the chart through 24 hours, or jump to sunrise, solar noon or sunset. Play runs a sunrise-to-sunset cycle in 24 seconds. Now samples the current time in France. To compare terraces, choose a gîte, use View garden and select the other gîtes in turn. The time stays fixed while paused. The default is 21 June at 16:00 in the current year.
 
+Winter and dates from December through February show settled snow on fields, roofs, hedges and exposed terraces. Lanes and entrances appear cleared. These are illustrative conditions. Snow depth, weather and road clearance at the property may differ.
+
 [SunCalc 2.1.4](https://github.com/mourner/suncalc) calculates solar elevation, azimuth and horizon events at 49.560874° N, 5.128732° E. Times follow Europe/Paris including 23- and 25-hour days. We subtract the local 1.545° Lambert-93 meridian convergence from true azimuth before mapping the sun into the scene. The arc shows elevation over elapsed time. The labels show French clock time. The calculation runs in the browser.
 
 This is a clear-sky simulation. The rising and setting times use a level horizon. Local hills, weather and undocumented obstructions may affect actual light. Trunk positions, seasonal growth, lawn colour, window glow and shadow detail are approximate. Dynamic shadows focus on the estate. Cutaways use neutral lighting. The aerial photograph stays fixed. See docs/suncalc-LICENSE.txt for the library notice.

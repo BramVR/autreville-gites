@@ -1,8 +1,25 @@
 import * as T from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { kit, stone, roof, wood, wall, gravel, random } from "./build.js";
 export function buildHouse(root) {
   const { box: b, cyl, beam, face, finish, add } = kit(root);
   const flowersKit = kit(root);
+  const accessories = kit(root),
+    caps = kit(root);
+  const powder = 0xdbe8f6;
+  function roofPanel(x, y, z, w, h, d, ry, angle, tile) {
+    b(roof, x, y, z, w, h, d, ry, angle, 0, tile);
+    // A rounded lip projects just over the eaves and meets at the ridge.
+    caps.add(
+      new RoundedBoxGeometry(w + 0.045, 0.104, d + 0.094, 1, 0.049),
+      powder,
+      x,
+      y + (h / 2 + 0.025) / Math.cos(angle),
+      z,
+      angle,
+      ry,
+    );
+  }
   const patch = document.createElement("canvas");
   patch.width = patch.height = 128;
   const ctx = patch.getContext("2d"),
@@ -78,8 +95,7 @@ export function buildHouse(root) {
     const drop = 2.77,
       run = 7.65,
       angle = Math.atan(drop / run);
-    b(
-      roof,
+    roofPanel(
       0,
       7.53 - drop / 2,
       2.2 + (side * run) / 2,
@@ -88,7 +104,6 @@ export function buildHouse(root) {
       Math.hypot(run, drop),
       side === 1 ? 0 : Math.PI,
       angle,
-      0,
       3.65,
     );
     b(oak, 0, 4.62, 2.2 + side * 9.85 - side * 2.2, 24, 0.17, 0.14);
@@ -151,6 +166,16 @@ export function buildHouse(root) {
     for (let i of [-0.21, 0.21])
       b(oak, x, y + h * i, z + s * 0.14, w, 0.033, 0.03);
     b(trim, x, y - h / 2 - 0.09, z + s * 0.09, w + 0.35, 0.105, 0.32);
+    caps.soft(
+      powder,
+      x,
+      y - h / 2 - 0.025,
+      z + s * 0.208,
+      w + 0.33,
+      0.048,
+      0.107,
+      0.022,
+    );
     if (shutter)
       for (let k of [-1, 1]) {
         const cx = x + k * (w * 0.75 + 0.08);
@@ -271,8 +296,8 @@ export function buildHouse(root) {
   // Low garden-side extension and covered dining space.
   b(stone, -7.65, 1.64, -6.22, 8.1, 2.66, 2.77);
   for (let i of [-10, -5.3]) windowAt(i, 1.89, 1.37, 1.78, -7.63, false);
-  b(roof, -2.8, 3.44, -6.42, 18, 0.14, 3.78, Math.PI, 0.28, 0, 2.65);
-  b(roof, -1.2, 2.87, -10.65, 5.07, 0.15, 5.6, Math.PI, 0.19, 0, 2.65);
+  roofPanel(-2.8, 3.44, -6.42, 18, 0.14, 3.78, Math.PI, 0.28, 2.65);
+  roofPanel(-1.2, 2.87, -10.65, 5.07, 0.15, 5.6, Math.PI, 0.19, 2.65);
   for (let x of [-3.35, 0.96]) {
     b(oak, x, 2.65, -10.65, 0.16, 0.22, 5.56, 0, -0.19);
     b(stone, x, 1.49, -13, 0.33, 2.11, 0.34);
@@ -282,7 +307,7 @@ export function buildHouse(root) {
   b(glass, 0.99, 1.69, -5.21, 1.22, 2.08, 0.111);
   b(oak, 0.99, 1.69, -5.28, 0.083, 2.08, 0.067);
   b(wood, 6.52, 2, -5.01, 4.48, 4.93, 0.32);
-  function table(x, y, z, check = false) {
+  function table(x, y, z, { check = false, covered = false } = {}) {
     shadow(x, y + 0.003, z, 3.44, 2.87);
     const m = check ? 0xf0d6b7 : 0x996c49;
     b(m, x, y + 0.79, z, 1.95, 0.09, 0.93);
@@ -305,19 +330,44 @@ export function buildHouse(root) {
             );
         b(green, xx, y + 0.8, zz + q * 0.18, 0.47, 0.165, 0.04);
       }
+    if (!covered) caps.soft(powder, x, y + 0.86, z, 1.98, 0.075, 0.96, 0.036);
     if (check) {
       for (let i = -9; i < 10; i += 2)
-        b(0xbd5942, x + i * 0.096, y + 0.842, z, 0.092, 0.008, 0.94);
+        accessories.box(
+          0xbd5942,
+          x + i * 0.096,
+          y + 0.842,
+          z,
+          0.092,
+          0.008,
+          0.94,
+        );
       for (let i = -4; i <= 4; i += 2)
-        b(0xd77a64, x, y + 0.85, z + i * 0.098, 1.96, 0.008, 0.082);
+        accessories.box(
+          0xd77a64,
+          x,
+          y + 0.85,
+          z + i * 0.098,
+          1.96,
+          0.008,
+          0.082,
+        );
     }
     for (const s of [-1, 1])
       for (const q of [-1, 1]) {
         const xx = x + s * 0.54,
           zz = z + q * 0.244;
-        cyl(0xddd4bc, xx, y + 0.88, zz, 0.143, 0.024, 0.153, 24);
-        cyl(0xfff7e5, xx, y + 0.896, zz, 0.126, 0.012, 0.124, 24);
-        cyl(0x678688, xx + 0.201, y + 0.931, zz, 0.04, 0.131, 0.045);
+        accessories.cyl(0xddd4bc, xx, y + 0.88, zz, 0.143, 0.024, 0.153, 24);
+        accessories.cyl(0xfff7e5, xx, y + 0.896, zz, 0.126, 0.012, 0.124, 24);
+        accessories.cyl(
+          0x678688,
+          xx + 0.201,
+          y + 0.931,
+          zz,
+          0.04,
+          0.131,
+          0.045,
+        );
       }
     flowers(x + 0.16, y + 0.87, z, 0.095);
   }
@@ -326,9 +376,9 @@ export function buildHouse(root) {
   flowers(-8.8, 0.935, -9.33, 0.268);
   flowers(-6.19, 0.935, -11.71, 0.21);
   b(gravel, -6.58, 0.72, 11.58, 4.4, 0.15, 3.61);
-  table(-6.6, 0.8, 11.8, true);
+  table(-6.6, 0.8, 11.8, { check: true });
   b(gravel, -1.2, 0.52, -10.7, 5.51, 0.115, 5.6);
-  table(-1.1, 0.58, -10.65);
+  table(-1.1, 0.58, -10.65, { covered: true });
   b(gravel, 15.77, 0.165, 1.58, 7.95, 0.12, 10.75, 0, 0, 0.0, 4);
   table(14, 0.23, 2);
   flowers(-7.99, 0.803, 10.57, 0.246);
@@ -348,12 +398,12 @@ export function buildHouse(root) {
   for (const x of [-0.677, 0.677]) b(oak, x, 0.7, 9.98, 0.103, 0.51, 0.31);
   for (let z of [-1.6, -0.65]) {
     b(oak, 16.75, 0.48, z, 1.92, 0.17, 0.68);
-    b(0xe4ddca, 16.75, 0.6, z, 1.9, 0.1, 0.63);
-    b(0xe8e5d7, 16.05, 0.755, z, 0.49, 0.1, 0.63, 0, 0, -0.45);
+    accessories.box(0xe4ddca, 16.75, 0.6, z, 1.9, 0.1, 0.63);
+    accessories.box(0xe8e5d7, 16.05, 0.755, z, 0.49, 0.1, 0.63, 0, 0, -0.45);
   }
-  cyl(0x856046, 14, 0.32, 2, 0.035, 0.01);
-  beam(metal, [14, 0.28, 2], [14, 2.7, 2], 0.034);
-  cyl(0xf6e6c6, 14, 2.57, 2, 1.47, 0.47, 0.06, 10);
+  accessories.cyl(0x856046, 14, 0.32, 2, 0.035, 0.01);
+  accessories.beam(metal, [14, 0.28, 2], [14, 2.7, 2], 0.034);
+  accessories.cyl(0xf6e6c6, 14, 2.57, 2, 1.47, 0.47, 0.06, 10);
   for (let x of [-4.3, 1.9]) b(wall, x, 0.98, -11.71, 0.32, 1.1, 7.7);
   b(wall, 15, 0.61, 7.32, 6.55, 1.08, 0.48);
   b(wall, 18, 0.42, 8.45, 0.42, 0.8, 2.6);
@@ -366,10 +416,17 @@ export function buildHouse(root) {
         0.095,
       );
   finish();
-  const count = root.children.length;
-  flowersKit.finish();
-  const sprigs = root.children.slice(count);
-  return (night, cover) => {
+  function seasonalMeshes(batch) {
+    const start = root.children.length;
+    batch.finish();
+    return root.children.slice(start);
+  }
+  const sprigs = seasonalMeshes(flowersKit);
+  const summer = seasonalMeshes(accessories);
+  const snow = seasonalMeshes(caps);
+  return (night, cover, winter = false) => {
+    for (const o of summer) o.visible = !winter;
+    for (const o of snow) o.visible = winter;
     glass.emissiveIntensity = night * 0.83;
     lamps.emissiveIntensity = night * 1.72;
     for (const o of sprigs) o.visible = cover > 0.6;

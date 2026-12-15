@@ -39,6 +39,7 @@ export function ground(x, z) {
 export function landscape(root) {
   const { beam, finish } = kit(root);
   const m = grass.clone();
+  m.name = "meadow";
   m.vertexColors = true;
   const g = new T.PlaneGeometry(1, 1, size - 1, size - 1);
   g.setAttribute("uv1", g.attributes.uv.clone());
@@ -69,7 +70,7 @@ export function landscape(root) {
   let lawn = new T.Mesh(g, m);
   lawn.receiveShadow = true;
   root.add(lawn);
-  lanes(root, g);
+  const road = lanes(root, g);
   const distant = neighbours(root, ground);
   for (let x = 14; x < 26; x += 1.84) {
     for (let h of [0.39, 0.94])
@@ -83,7 +84,9 @@ export function landscape(root) {
   }
   finish();
   const foliage = vegetation(root);
-  return (date) => {
+  return (date, winter) => {
+    if (winter) road.color.setRGB(1.09, 1.22, 1.35);
+    else road.color.setRGB(0.91, 0.93, 0.95);
     // Stage spring leaf-out and autumn colour on the same calendar each year.
     const d =
       (Date.parse("2025-" + date.slice(5)) - Date.UTC(2025, 0, 1)) / 86400000;
@@ -95,7 +98,7 @@ export function landscape(root) {
       .lerp(new T.Color(0xffcf84), fall * cover);
     m.color.copy(tint).multiplyScalar(1.33);
     distant(cover, fall);
-    foliage(cover, fall, T.MathUtils.smoothstep(d, 105, 159));
+    foliage(cover, fall, T.MathUtils.smoothstep(d, 105, 159), winter);
     return cover;
   };
 }
@@ -131,6 +134,7 @@ function vegetation(root) {
     alphaTest: 0.43,
     vertexColors: true,
   });
+  let hedgeHeight;
   const pos = [],
     norm = [],
     uv = [],
@@ -169,6 +173,7 @@ function vegetation(root) {
         0.31 + random() * 0.25,
         0.26 + dy * 0.084 + random() * 0.16,
       );
+      hedgeHeight?.push(dy);
       spray(
         x + Math.cos(a) * r * s,
         y + r * dy * 0.88,
@@ -234,6 +239,7 @@ function vegetation(root) {
   for (const [x, z, h, r] of surroundings.trees)
     if (Math.hypot(x, z) <= 39) tree(x, z, h, r);
   const deciduous = index.length;
+  hedgeHeight = [];
   function hedge(x, z, tx, tz, h = 1.3) {
     const n = Math.ceil(Math.hypot(tx - x, tz - z) / 0.51);
     for (let i = 0; i <= n; i++) {
@@ -292,8 +298,9 @@ function vegetation(root) {
   finish();
   const color = geo.attributes.color,
     base = color.array.slice();
-  const tint = new T.Color();
-  return (cover, fall, mature) => {
+  const tint = new T.Color(),
+    frost = new T.Color(0xe6f4ff);
+  return (cover, fall, mature, winter) => {
     geo.setDrawRange(
       0,
       index.length - deciduous + 6 * Math.round(cards.length * cover),
@@ -309,6 +316,11 @@ function vegetation(root) {
         0.21 + 0.33 * v + 0.085 * autumn + (1 - mature) * 0.073,
       );
       if (!tree) tint.multiplyScalar(0.47 + 0.53 * cover);
+      if (!tree && winter)
+        tint.lerp(
+          frost,
+          T.MathUtils.smoothstep(hedgeHeight[i / 4 - cards.length], 0.06, 0.64),
+        );
       for (let j = i; j < i + 4; j++) color.setXYZ(j, tint.r, tint.g, tint.b);
     }
     color.needsUpdate = true;

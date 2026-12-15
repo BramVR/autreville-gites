@@ -1,7 +1,8 @@
 import evidence from "./evidence.json";
 import { makeSky } from "./sky.js";
 import { daylight } from "./daylight.js";
-import { direction } from "./solar.js";
+import { direction, seasonFor } from "./solar.js";
+import { snowCover } from "./snow.js";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { V, manager, lightMode } from "./build.js";
@@ -93,18 +94,22 @@ const atmosphere = makeSky();
 outside.add(atmosphere.dome);
 const houseLight = buildHouse(house);
 const season = landscape(outside);
-let currentDate, leafCover, solarSample;
+const snow = snowCover(house, outside);
+let currentDate, leafCover, solarSample, snowy;
 const study = daylight((sample, date) => {
   solarSample = sample;
   if (currentDate !== date) {
     currentDate = date;
-    leafCover = season(date);
+    snowy = seasonFor(date) === "winter";
+    leafCover = season(date, snowy);
   }
   illuminate();
 }, resize);
 function illuminate() {
   const { altitude, azimuth } = solarSample;
   const smooth = T.MathUtils.smoothstep;
+  const winter = view === "outside" && snowy;
+  snow(winter);
   if (view === "outside") {
     const glow = smooth(altitude, -7, 4),
       day = smooth(altitude, 0, 20);
@@ -121,8 +126,10 @@ function illuminate() {
     sky.color
       .set(0x99b7e9)
       .lerp(new T.Color(0xffecdf), glow)
-      .lerp(new T.Color(0xfff9f1), day);
-    sky.groundColor.set(0x7787aa).lerp(new T.Color(0xd1dfde), glow);
+      .lerp(new T.Color(winter ? 0xc3dcff : 0xfff9f1), day);
+    sky.groundColor
+      .set(0x7787aa)
+      .lerp(new T.Color(winter ? 0xe7efff : 0xd1dfde), glow);
     sky.intensity = 0.41 + 0.68 * glow + 0.49 * day;
     const horizon = new T.Color(0x192844)
       .lerp(new T.Color(0xffba87), glow)
@@ -130,11 +137,13 @@ function illuminate() {
     scene.background = horizon;
     atmosphere.update(sun.position, horizon, glow, day, altitude);
     scene.fog = new T.Fog(
-      horizon.clone().lerp(new T.Color(0xe4e4cc), day * 0.58),
+      horizon
+        .clone()
+        .lerp(new T.Color(winter ? 0xe6efff : 0xe4e4cc), day * 0.58),
       84,
       178,
     );
-    houseLight(night, leafCover);
+    houseLight(night, leafCover, winter);
   } else {
     scene.fog = null;
     scene.background = new T.Color(view === "land" ? 0xc2d6d7 : 0xe4ddca);
